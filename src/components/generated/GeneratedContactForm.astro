@@ -6,10 +6,10 @@ const { view } = Astro.props;
 const t = createT('en');
 ---
 <script>import '../../scripts/generated-contact-form';</script>
-<section id={view.id} class="rounded-xl border border-border bg-card p-6 sm:p-10">
-  <h2 class="text-3xl font-semibold">{view.title}</h2>
+<section id={view.id} class="mx-auto w-full max-w-2xl rounded-2xl border border-border bg-card p-6 sm:p-8">
+  <h2 class="text-2xl leading-8 font-semibold sm:text-3xl sm:leading-9">{view.title}</h2>
   {view.description && <p class="mt-4">{view.description}</p>}
-  <form data-generated-contact-form data-config={JSON.stringify(view)} class="mt-6 grid gap-5" aria-describedby={`${view.id}-status`}>
+  <form data-generated-contact-form data-config={JSON.stringify(view)} class="mt-4 grid gap-2 sm:mt-6 sm:gap-5" aria-describedby={`${view.id}-status`}>
     {view.fields.map(field => (
       <label for={`${view.id}-${field.name}`} class="grid gap-2">
         <span>{field.label}{field.required && <span aria-hidden="true"> *</span>}</span>

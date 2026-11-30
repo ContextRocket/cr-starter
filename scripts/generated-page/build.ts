@@ -108,7 +108,7 @@ export async function rendererPins(): Promise<Record<string, string>> {
   const embeds: Record<string, string> = {};
   for (const file of ["widget.js", "site-behaviors.js"])
     embeds[file] = sha256(await readFile(join(root, "public/embed", file)));
-  for (const file of ["logo-h-spark-ink.svg", "logo-h-spark-white.svg"])
+  for (const file of ["logo-h-spark-ink.svg", "logo-h-spark-white.svg", "icon-bg-transparent-white.svg"])
     source[`public/brand/${file}`] = sha256(
       await readFile(join(root, "public/brand", file)),
     );
@@ -320,7 +320,7 @@ export async function buildGeneratedPage({
   });
   await cp(inputRoot, join(source, "build-inputs"), { recursive: true });
   await mkdir(join(source, "public/brand"), { recursive: true });
-  for (const file of ["logo-h-spark-ink.svg", "logo-h-spark-white.svg"])
+  for (const file of ["logo-h-spark-ink.svg", "logo-h-spark-white.svg", "icon-bg-transparent-white.svg"])
     await cp(
       join(root, "public/brand", file),
       join(source, "public/brand", file),

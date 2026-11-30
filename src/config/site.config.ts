@@ -252,7 +252,8 @@ export const siteConfig = {
     showBrandLogo: siteData.chrome.showBrandLogo,
     cookieBannerStyle: envEnum<"dock" | "bar" | "card" | "terminal">(
       "PUBLIC_COOKIE_BANNER_STYLE",
-      siteData.chrome.cookieBannerStyle as "dock" | "bar" | "card" | "terminal",
+      (siteData.chrome.cookieBannerStyle ?? "dock") as
+        "dock" | "bar" | "card" | "terminal",
       ["dock", "bar", "card", "terminal"],
     ),
     exemptPrefixes: siteChrome.exemptPrefixes ?? [],

@@ -4,10 +4,10 @@
   "artifacts": {
     "chat": {
       "package": "@contextrocket/embed-chat",
-      "version": "0.0.1",
+      "version": "0.0.2",
       "file": "embed/widget.js",
-      "bytes": 124304,
-      "sha256": "3090bdf7dc77ac38a8840f929c00f8372466b2a4434bafcf97024fda786a924a"
+      "bytes": 127994,
+      "sha256": "3b37e7e56afe1dbeabd951677320d5628594e26ad92182aeff85c0320b654704"
     },
     "contactForm": {
       "package": "@contextrocket/sdk",

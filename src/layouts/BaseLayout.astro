@@ -24,6 +24,8 @@ interface Props {
   titleSuffix?: string;
   description?: string;
   locale: SupportedLocale;
+  /** Keep the example-page consent choice in flow so it cannot cover page content. */
+  cookieBannerPlacement?: "overlay" | "inline";
   path?: string;
   /** Override the page's RSS discovery link when it has its own feed. */
   feedHref?: string;
@@ -336,11 +338,16 @@ const jsonLdPayload = jsonLd.length > 0 ? jsonLd : null;
       class="sr-only fixed left-4 top-4 z-[10000] rounded-lg bg-primary px-4 py-3 font-medium text-primary-foreground shadow-lg focus:not-sr-only focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
     >{t("nav.skipToContent")}</a>
     <SiteChrome locale={locale} path={path} navigation={Astro.props.navigation}>
+      {Astro.props.cookieBannerPlacement === "inline" && (
+        <CookieBanner locale={locale} placement="inline" />
+      )}
       <div class="flex-1">
         <slot />
       </div>
     </SiteChrome>
     <SiteIntegrations />
-    <CookieBanner locale={locale} />
+    {Astro.props.cookieBannerPlacement !== "inline" && (
+      <CookieBanner locale={locale} />
+    )}
   </body>
 </html>
