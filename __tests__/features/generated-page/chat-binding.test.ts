@@ -1,8 +1,12 @@
 import { afterEach, expect, it } from "vitest";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { generatedContextConfiguration } from "../../../scripts/generated-page/build";
+import {
+  validateInputs,
+  validateManifest,
+} from "../../../scripts/generated-page/validate";
 import { fixtureInput, root } from "./support";
 
 const envKeys = [
@@ -32,16 +36,27 @@ it("GENERATED-002: the live chat FAB targets the supplied Organization's A2A", a
   dirs.push(dir);
   const { manifest, input } = await fixtureInput(dir);
   input.organizationHandle = "north-star";
+  manifest.organization_ref = "north-star";
+  input.contact = {
+    ...input.contact!,
+    organizationHandle: "north-star",
+  };
   input.chat = {
     ...input.chat!,
     organizationHandle: "north-star",
     apiOrigin: "https://a2a.north-star.test",
     publicApiKey: "north-star-fixture-key",
   };
-  const generated = generatedContextConfiguration(input);
+  const schema = JSON.parse(
+    await readFile(join(root, "schemas/landing-page-manifest.schema.json"), "utf8"),
+  );
+  const validatedInput = validateInputs(input);
+  const validatedManifest = validateManifest(manifest, schema, validatedInput);
+  const generated = generatedContextConfiguration(validatedInput);
   const chatEnv = generated.chatEnvironment;
-  if (!input.chat || !generated.features.chatFab || !chatEnv)
+  if (!validatedInput.chat || !generated.features.chatFab || !chatEnv)
     throw new Error("Chat fixture must produce a live Organization binding");
+  expect(generated.contextrocket.handle).toBe(validatedManifest.organization_ref);
 
   const runtimeEnv: Record<(typeof envKeys)[number], string> = {
     PUBLIC_CONTEXTROCKET_HANDLE: generated.contextrocket.handle,
@@ -62,7 +77,7 @@ it("GENERATED-002: the live chat FAB targets the supplied Organization's A2A", a
   );
   const container = await AstroContainer.create();
   const html = await container.renderToString(GeneratedPage, {
-    props: { manifest, input } as never,
+    props: { manifest: validatedManifest, input: validatedInput } as never,
   });
 
   expect(html).toContain('data-contextrocket-handle="north-star"');
