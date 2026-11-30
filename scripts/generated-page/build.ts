@@ -214,6 +214,26 @@ export interface GeneratedBuildArtifact {
     assetAdmissionReceiptId: string;
   };
 }
+
+export function generatedContextConfiguration(input: BuildInputs) {
+  return {
+    contextrocket: {
+      handle: input.organizationHandle,
+      subjectKind: "company" as const,
+    },
+    features: {
+      chatFab: Boolean(input.chat),
+      cookieConsent: input.chat ? ("on" as const) : ("off" as const),
+    },
+    chatEnvironment: input.chat
+      ? {
+          PUBLIC_CR_CHAT_MODE: "live",
+          PUBLIC_CONTEXTROCKET_API_KEY: input.chat.publicApiKey,
+          PUBLIC_CR_AGENT_URL: input.chat.apiOrigin,
+        }
+      : null,
+  };
+}
 /** Offline build boundary. Does not authorize publication or contact capture. */
 export async function buildGeneratedPage({
   inputDirectory,
@@ -328,10 +348,8 @@ export async function buildGeneratedPage({
     siteUrl: input.publicOrigin,
     contactEmail: "",
   };
-  config.contextrocket = {
-    handle: input.organizationHandle,
-    subjectKind: "company",
-  };
+  const generatedContext = generatedContextConfiguration(input);
+  config.contextrocket = generatedContext.contextrocket;
   config.locales = ["en"];
   config.defaultLocale = "en";
   config.trailingSlash = "always";
@@ -369,9 +387,9 @@ export async function buildGeneratedPage({
     topics: false,
     testimonials: false,
     languageSelector: false,
-    chatFab: Boolean(input.chat),
+    chatFab: generatedContext.features.chatFab,
     poweredByBadge: false,
-    cookieConsent: input.chat ? "on" : "off",
+    cookieConsent: generatedContext.features.cookieConsent,
   };
   config.integrations = {};
   config.integrationConsentMode = "auto";
@@ -385,12 +403,8 @@ export async function buildGeneratedPage({
     ASTRO_TELEMETRY_DISABLED: "1",
     CONTAINER_BASE: input.mount,
   };
-  if (input.chat)
-    Object.assign(env, {
-      PUBLIC_CR_CHAT_MODE: "live",
-      PUBLIC_CONTEXTROCKET_API_KEY: input.chat.publicApiKey,
-      PUBLIC_CR_AGENT_URL: input.chat.apiOrigin,
-    });
+  if (generatedContext.chatEnvironment)
+    Object.assign(env, generatedContext.chatEnvironment);
   run(
     process.execPath,
     [
