@@ -46,7 +46,7 @@ content model here. JSON Schema validation runs before renderer-specific checks.
 | `organizationHandle`, `companyName`   | Supplied Organization identity; handle must match the manifest.                                                                                                                                                                    |
 | `publicOrigin`, `mount`, `visibility` | Explicit HTTPS origin, the exact safe publication path (for example `/services/` or `/journal/solar-storage/`), and `public` or `private`. `/` is supported when the product intentionally owns the organization root.             |
 | `pins`                                | Exact `rendererPins()` result: starter Git revision, actual source digest, lockfile, schema, shared chrome, installed SDK artifacts, embed artifacts and Node version.                                                             |
-| `theme`                               | Immutable `release` identifier and complete relative-path-to-SHA256 `files` map. Imported locally with `--purpose site` so the source brand's `site_mode` is applied.                                                              |
+| `theme`                               | Immutable `release` identifier and complete relative-path-to-SHA256 `files` map. Imported locally with `--purpose published`.                                                              |
 | `assetAdmissionReceiptId`             | Product asset-admission receipt for these canonical theme and asset bytes. The product publisher owns unsafe-SVG rejection.                                                                                                        |
 | `assets`                              | Complete relative-path-to-SHA256 map for `assets/`.                                                                                                                                                                                |
 | `factsLink`                           | Optional supplied `label` and `href`; links to a managed Facts bundle without copying it.                                                                                                                                          |
@@ -107,10 +107,10 @@ customer-hosted or unbundled font stacks. Canonicals must be self-referential.
 Analytics, other locales, and unsupported sections are refused. The route is
 not restricted to the onboarding `/p/` namespace. This is still a bounded
 semantic page producer; it does not import an arbitrary website or make its
-content structure unrestricted. `/cr/` remains an unselected proposal. Shared
-The renderer imports the published variant of the captured Theme and uses a white canvas. The header
-links the Company mark to the admitted website when available. The footer
-renders the manifest's credit. The generated page keeps supplied chat and
+content structure unrestricted. `/cr/` remains an unselected proposal.
+
+The renderer uses a white canvas. The header links the Company mark to the
+admitted website when available. The footer renders the manifest's credit. The generated page keeps supplied chat and
 contact capabilities. Chat uses its guest disclosure and the page has no
 cookie banner.
 Facts publication, GitHub provisioning, product BuildPort cutover and browser
