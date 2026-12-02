@@ -80,13 +80,18 @@ export function safeHref(value: string): string {
     fail("UNSAFE_LINK", value);
   return value;
 }
-export interface CapabilityBinding {
-  appRef: string;
+interface CapabilityReceipt {
   organizationHandle: string;
   publicOrigin: string;
   apiOrigin: string;
   receiptId: string;
 }
+export interface CapabilityBinding extends CapabilityReceipt {
+  appRef: string;
+}
+type ChatBinding =
+  | (CapabilityBinding & { authMode?: never; publicApiKey: string })
+  | (CapabilityReceipt & { authMode: "public_guest" });
 export interface BuildInputs {
   format: "cr.generated-page.v1";
   organizationHandle: string;
@@ -101,14 +106,17 @@ export interface BuildInputs {
   assetAdmissionReceiptId: string;
   factsLink?: { label: string; href: string };
   contact?: CapabilityBinding;
-  chat?: CapabilityBinding & { publicApiKey: string };
+  chat?: ChatBinding;
   navigation?: {
     homeHref?: string;
     containerWidth?: "5xl" | "screen-xl";
     links: { label: string; href: string; variant?: "default" | "primary" }[];
   };
 }
-export function validateInputs(raw: unknown): BuildInputs {
+export function validateInputs(
+  raw: unknown,
+  managedHostSuffix?: string,
+): BuildInputs {
   const o = object(raw);
   const allowed = [
     "format",
@@ -160,28 +168,48 @@ export function validateInputs(raw: unknown): BuildInputs {
     safeHref(text(link.href));
   }
   for (const key of ["contact", "chat"]) {
-    if (!o[key]) continue;
+    if (o[key] === undefined) continue;
     const binding = object(o[key]);
+    const guest = key === "chat" && binding.authMode === "public_guest";
     const allowedBinding = [
-      "appRef",
       "organizationHandle",
       "publicOrigin",
       "apiOrigin",
       "receiptId",
-      ...(key === "chat" ? ["publicApiKey"] : []),
+      ...(guest ? ["authMode"] : ["appRef"]),
+      ...(key === "chat" && !guest ? ["publicApiKey"] : []),
     ];
     if (Object.keys(binding).some((k) => !allowedBinding.includes(k)))
       fail("CAPABILITY_BINDING", "Unexpected credential or binding field");
     if (
       binding.organizationHandle !== o.organizationHandle ||
       binding.publicOrigin !== o.publicOrigin ||
-      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(
-        text(binding.appRef),
-      ) ||
-      !text(binding.receiptId)
+      !text(binding.receiptId).trim()
     )
       fail("CAPABILITY_BINDING", key);
     httpsOrigin(text(binding.apiOrigin));
+    if (guest) {
+      // The suffix is supplied by the build caller, outside the input archive.
+      const dnsLabel = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?";
+      const suffixPattern = new RegExp(`^${dnsLabel}(?:\\.${dnsLabel})+$`);
+      if (
+        !managedHostSuffix ||
+        !suffixPattern.test(managedHostSuffix) ||
+        !new RegExp(`^${dnsLabel}$`).test(text(o.organizationHandle)) ||
+        o.publicOrigin !== `https://${o.organizationHandle}.${managedHostSuffix}`
+      )
+        fail(
+          "CAPABILITY_BINDING",
+          "Public guest chat requires the managed Organization origin",
+        );
+      continue;
+    }
+    if (
+      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(
+        text(binding.appRef),
+      )
+    )
+      fail("CAPABILITY_BINDING", key);
     if (
       key === "chat" &&
       !/^[A-Za-z0-9_.-]{8,4096}$/.test(text(binding.publicApiKey))

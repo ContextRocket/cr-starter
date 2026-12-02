@@ -237,7 +237,9 @@ export function generatedContextConfiguration(input: BuildInputs) {
     chatEnvironment: input.chat
       ? {
           PUBLIC_CR_CHAT_MODE: "live",
-          PUBLIC_CONTEXTROCKET_API_KEY: input.chat.publicApiKey,
+          ...(input.chat.authMode === "public_guest"
+            ? {}
+            : { PUBLIC_CONTEXTROCKET_API_KEY: input.chat.publicApiKey }),
           PUBLIC_CR_AGENT_URL: input.chat.apiOrigin,
         }
       : null,
@@ -248,10 +250,12 @@ export async function buildGeneratedPage({
   inputDirectory,
   workDirectory,
   outputDirectory,
+  managedHostSuffix,
 }: {
   inputDirectory: string;
   workDirectory: string;
   outputDirectory: string;
+  managedHostSuffix?: string;
 }): Promise<GeneratedBuildArtifact> {
   const inputRoot = await realpath(inputDirectory);
   const work = resolve(workDirectory);
@@ -276,7 +280,7 @@ export async function buildGeneratedPage({
       "Only manifest, build input, theme and assets are accepted",
     );
   const inputBytes = await readFile(join(inputRoot, "build-input.json"));
-  const input = validateInputs(JSON.parse(inputBytes.toString()));
+  const input = validateInputs(JSON.parse(inputBytes.toString()), managedHostSuffix);
   const pins = await rendererPins();
   if (inventoryHash(pins) !== inventoryHash(input.pins))
     fail(

@@ -42,7 +42,7 @@ it("GENERATED-002: the live chat FAB targets the supplied Organization's A2A", a
     organizationHandle: "north-star",
   };
   input.chat = {
-    ...input.chat!,
+    ...input.contact!,
     organizationHandle: "north-star",
     apiOrigin: "https://a2a.north-star.test",
     publicApiKey: "north-star-fixture-key",
@@ -54,7 +54,7 @@ it("GENERATED-002: the live chat FAB targets the supplied Organization's A2A", a
   const validatedManifest = validateManifest(manifest, schema, validatedInput);
   const generated = generatedContextConfiguration(validatedInput);
   const chatEnv = generated.chatEnvironment;
-  if (!validatedInput.chat || !generated.features.chatFab || !chatEnv)
+  if (!generated.features.chatFab || !chatEnv?.PUBLIC_CONTEXTROCKET_API_KEY)
     throw new Error("Chat fixture must produce a live Organization binding");
   expect(generated.contextrocket.handle).toBe(validatedManifest.organization_ref);
 
@@ -86,3 +86,53 @@ it("GENERATED-002: the live chat FAB targets the supplied Organization's A2A", a
   expect(html).toContain('data-contextrocket-mode="live"');
   expect(html).toContain('data-contextrocket-api-key="north-star-fixture-key"');
 }, 30_000);
+
+it("GENERATED-002: managed guest chat accepts only an exact credential-free binding", async () => {
+  await mkdir(join(root, "scratchpad"), { recursive: true });
+  const dir = await mkdtemp(join(root, "scratchpad/generated-guest-chat-"));
+  dirs.push(dir);
+  const { input } = await fixtureInput(dir);
+  const { contact: _contact, ...page } = input;
+  const managedHostSuffix = "cdn.example.test";
+  const publicOrigin = `https://${page.organizationHandle}.${managedHostSuffix}`;
+  const chat = {
+    authMode: "public_guest",
+    organizationHandle: page.organizationHandle,
+    publicOrigin,
+    apiOrigin: "https://api.example.test",
+    receiptId: "guest-binding-receipt",
+  };
+  const managedPage = { ...page, publicOrigin, chat };
+
+  const generated = generatedContextConfiguration(
+    validateInputs(managedPage, managedHostSuffix),
+  );
+  expect(generated.features.chatFab).toBe(true);
+  expect(generated.contextrocket.handle).toBe(page.organizationHandle);
+  expect(generated.chatEnvironment).toEqual({
+    PUBLIC_CR_CHAT_MODE: "live",
+    PUBLIC_CR_AGENT_URL: chat.apiOrigin,
+  });
+
+  expect(() => validateInputs(managedPage)).toThrow("CAPABILITY_BINDING");
+  for (const extra of [
+    { publicApiKey: "" },
+    { appRef: input.contact!.appRef },
+    { managedHostSuffix },
+    { authMode: "unknown" },
+    { organizationHandle: "another-org" },
+    { publicOrigin: "https://another-org.cdn.example.test" },
+    { receiptId: " " },
+  ]) {
+    expect(() =>
+      validateInputs({ ...managedPage, chat: { ...chat, ...extra } }, managedHostSuffix),
+    ).toThrow("CAPABILITY_BINDING");
+  }
+  const foreignOrigin = `https://${page.organizationHandle}.foreign.example.test`;
+  expect(() =>
+    validateInputs(
+      { ...managedPage, publicOrigin: foreignOrigin, chat: { ...chat, publicOrigin: foreignOrigin } },
+      managedHostSuffix,
+    ),
+  ).toThrow("CAPABILITY_BINDING");
+});
