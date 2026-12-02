@@ -109,8 +109,9 @@ not restricted to the onboarding `/p/` namespace. This is still a bounded
 semantic page producer; it does not import an arbitrary website or make its
 content structure unrestricted. `/cr/` remains an unselected proposal.
 
-The renderer uses a white canvas. The header links the Company mark to the
-admitted website when available. The footer renders the manifest's credit. The generated page keeps supplied chat and
+The renderer uses a white canvas and preserves the captured Navbar colors.
+The Navbar uses the Company mark for its surface and links to the admitted
+Company website when available. The footer renders the manifest's credit. The generated page keeps supplied chat and
 contact capabilities. Chat uses its guest disclosure and the page has no
 cookie banner.
 Facts publication, GitHub provisioning, product BuildPort cutover and browser

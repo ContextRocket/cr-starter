@@ -444,9 +444,6 @@ export async function buildGeneratedPage({
     "--border": "#e5e5e5",
     "--input": "#737373",
     "--ring": "#525252",
-    "--nav-surface": "#ffffff",
-    "--nav-ink": "#171717",
-    "--nav-line": "#e5e5e5",
   });
   themed.chrome.showBrandLogo = Boolean(themed.assets.wordmark || themed.assets.logo);
   await writeJson(join(source, "config/site.json"), themed);

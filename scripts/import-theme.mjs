@@ -7,7 +7,7 @@
  *   ... [--purpose site|published] [--dry-run] [--config <site.json>] [--public <dir>]
  *
  * Website imports apply `site_mode` (else `default`); generated surfaces use
- * `--purpose published` to apply `default` and its matching mark. The import
+ * `--purpose published` to apply `default` and a mark suited to its Navbar. The import
  * merges tokens and radius into `theme` in config/site.json,
  * and points the brand marks and icon set in `assets` at copies under
  * `public/theme/`. The import owns `public/theme/`; every other field stays
@@ -194,6 +194,19 @@ function variantMode(document, purpose) {
     ? document.site_mode : document.default;
 }
 
+function navbarMarkMode(surface, defaultMode) {
+  // Captured Theme nav colors are opaque six-digit hex values.
+  if (!/^#[\da-f]{6}$/i.test(surface ?? "")) return defaultMode;
+  const [red, green, blue] = surface.slice(1).match(/.{2}/g).map((hex) => {
+    const channel = Number.parseInt(hex, 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  const whiteInkContrast = 1.05 / (luminance + 0.05);
+  const blackInkContrast = (luminance + 0.05) / 0.05;
+  return whiteInkContrast > blackInkContrast ? "dark" : "light";
+}
+
 function markFile(mark, purpose, mode) {
   const choices = purpose === "published" ? [mode] : SITE_MARK_FILES;
   const key = choices.find((name) => mark.files[name]);
@@ -216,7 +229,9 @@ async function plannedAssets(source, document, purpose, mode) {
   };
   const logo = markPath("logo");
   const wordmark = markPath("wordmark");
-  const fallback = document.fallback_wordmark ?? undefined;
+  // The generated fallback wordmark carries the published body ink.
+  const fallback = purpose === "published" && mode === "dark"
+    ? undefined : document.fallback_wordmark ?? undefined;
   const logoSource = logo ?? wordmark;
   const wordmarkSource = wordmark ?? fallback ?? logo;
   if (logoSource) assets.logo = await place(logoSource);
@@ -292,7 +307,9 @@ async function main() {
   const document = parseThemeDocument(await source.read("theme.json"));
   const mode = variantMode(document, options.purpose);
   const variant = document.variants[mode];
-  const planned = await plannedAssets(source, document, options.purpose, mode);
+  const markMode = options.purpose === "published"
+    ? navbarMarkMode(variant.tokens["--nav-surface"], mode) : mode;
+  const planned = await plannedAssets(source, document, options.purpose, markMode);
 
   const siteText = readFileSync(configPath, "utf8");
   const site = JSON.parse(siteText);

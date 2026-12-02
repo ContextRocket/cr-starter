@@ -74,7 +74,7 @@ async function mountedArchiveSmoke(
     ).toEqual(["https://company.example.test/"]);
     expect(header?.querySelector("details")).toBeNull();
     expect(header?.querySelector("img")?.getAttribute("src")).toBe(
-      mount + "theme/marks/company-light.svg",
+      mount + "theme/marks/company-dark.svg",
     );
     for (const element of [header, main]) {
       expect(element?.classList.contains("max-w-5xl")).toBe(true);
@@ -144,15 +144,22 @@ it("GENERATED-002: executes Astro twice and packages only the supplied page, ass
       "--font-editorial": supportedEditorial,
       "--font-mono": "Unbundled Mono",
       "--background": "#fdfaf2",
+      "--nav-surface": "#082848",
+      "--nav-ink": "#ffffff",
+      "--nav-line": "#304a65",
     });
     const themeDir = join(inputDir, "theme");
     const themePath = join(themeDir, "theme.json");
     const theme = JSON.parse(await readFile(themePath, "utf8"));
-    theme.marks = [{ role: "wordmark", files: { light: "company-light.svg" } }];
+    theme.marks = [{ role: "wordmark", files: { light: "company-light.svg", dark: "company-dark.svg" } }];
     await mkdir(join(themeDir, "marks"));
     await copyFile(
       join(inputDir, "assets/brand/logo-h-spark-ink.svg"),
       join(themeDir, "marks/company-light.svg"),
+    );
+    await copyFile(
+      join(root, "public/brand/logo-h-spark-white.svg"),
+      join(themeDir, "marks/company-dark.svg"),
     );
     await writeFile(themePath, JSON.stringify(theme));
     input.theme.files = await fileInventory(themeDir);
@@ -206,6 +213,9 @@ it("GENERATED-002: executes Astro twice and packages only the supplied page, ass
     expect(html).not.toContain('data-contextrocket-consent-gate="true"');
     expect(html).toContain("--background:#ffffff");
     expect(html).toContain("--foreground:#171717");
+    expect(html).toContain("--nav-surface:#082848");
+    expect(html).toContain("--nav-ink:#ffffff");
+    expect(html).toContain("--nav-line:#304a65");
     expect(first.filePaths).toContain("embed/widget.js");
     expect(first.filePaths).not.toContain("embed/site-behaviors.js");
     expect(html).not.toContain('data-mode="demo"');
