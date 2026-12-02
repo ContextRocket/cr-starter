@@ -13,6 +13,7 @@ import {
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { prepareSiteArchive } from "@contextrocket/site-publisher";
+import { contrastRatio } from "../theme-contrast.mjs";
 import {
   fail,
   object,
@@ -449,6 +450,24 @@ export async function buildGeneratedPage({
     "--input": "#737373",
     "--ring": "#525252",
   });
+  if (input.chat?.authMode === "public_guest") {
+    const navSurface = themed.theme.tokens["--nav-surface"];
+    const white = "#ffffff";
+    const ink = "#0e0f13";
+    const useNavbar =
+      typeof navSurface === "string" &&
+      /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(navSurface) &&
+      (contrastRatio(navSurface, white) ?? 0) >= 4.5;
+    const accent = useNavbar ? navSurface : ink;
+    themed.chat = {
+      ...themed.chat,
+      title: input.companyName,
+      launcherColor: useNavbar ? navSurface : "ink",
+      headerBackgroundColor: useNavbar ? navSurface : white,
+      headerForegroundColor: useNavbar ? white : ink,
+      theme: { ...themed.chat?.theme, foreground: accent, accent },
+    };
+  }
   themed.chrome.showBrandLogo = Boolean(themed.assets.wordmark || themed.assets.logo);
   await writeJson(join(source, "config/site.json"), themed);
   if (!themed.assets.faviconIco)
