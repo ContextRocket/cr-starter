@@ -57,6 +57,7 @@ export const sharedEn = {
     intentOther: "Something else",
     message: "How can we help?",
     consent: "I agree to be contacted about this request.",
+    privacyPolicy: "Privacy policy",
     submit: "Send message",
     sending: "Sending…",
     demoNotice: "This is a demo. Information entered here will not be sent or saved.",

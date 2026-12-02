@@ -60,6 +60,7 @@ export const sharedDe: LocaleMessages<typeof sharedEn> = {
     intentOther: "Sonstiges",
     message: "Wie können wir helfen?",
     consent: "Ich bin einverstanden, zu dieser Anfrage kontaktiert zu werden.",
+    privacyPolicy: "Datenschutzerklärung",
     submit: "Nachricht senden",
     sending: "Wird gesendet…",
     demoNotice: "Dies ist eine Demo. Hier eingegebene Informationen werden weder gesendet noch gespeichert.",

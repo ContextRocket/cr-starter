@@ -1,9 +1,11 @@
 ---
 import { createT } from '@/i18n/keys';
+import type { SupportedLocale } from '@/i18n/messages/registry';
 import type { GeneratedContactFormView } from '@/lib/generated-contact-form';
 interface Props { view: GeneratedContactFormView }
 const { view } = Astro.props;
-const t = createT('en');
+const locale = (Astro.currentLocale ?? 'en') as SupportedLocale;
+const t = createT(locale);
 ---
 <script>import '../../scripts/generated-contact-form';</script>
 <section id={view.id} class="w-full max-w-2xl rounded-2xl border border-border bg-card p-6 sm:p-8">
@@ -18,7 +20,7 @@ const t = createT('en');
           <input id={`${view.id}-${field.name}`} name={field.name} type={field.fieldType} required={field.required} class="rounded-md border border-input bg-background p-3" />}
       </label>
     ))}
-    <label class="flex gap-3"><input type="checkbox" name="consent" required /><span>{view.consentText} <a class="underline" href={view.privacyUrl}>{view.privacyUrl}</a></span></label>
+    <label class="flex gap-3"><input type="checkbox" name="consent" required /><span>{view.consentText} <a class="underline" href={view.privacyUrl}>{t('contact.privacyPolicy')}</a></span></label>
     <p id={`${view.id}-status`} role="status" aria-live="polite" data-form-status hidden></p>
     <button type="submit" class="min-h-12 rounded-md bg-primary px-6 py-3 text-primary-foreground">{t('contact.submit')}</button>
   </form>
