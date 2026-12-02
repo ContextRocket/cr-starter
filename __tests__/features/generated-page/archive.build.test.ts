@@ -119,7 +119,13 @@ it("GENERATED-002: executes Astro twice and packages only the supplied page, ass
   const dir = await mkdtemp(join(root, "scratchpad/generated-archive-"));
   try {
     const inputDir = join(dir, "input");
-    const { input } = await fixtureInput(inputDir);
+    const capturedSans = 'Lato, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    const supportedEditorial = '"Newsreader", Georgia, serif';
+    const { input } = await fixtureInput(inputDir, {
+      "--font-sans": capturedSans,
+      "--font-editorial": supportedEditorial,
+      "--font-mono": "Unbundled Mono",
+    });
     const first = await buildGeneratedPage({
       inputDirectory: inputDir,
       workDirectory: join(dir, "work-a"),
@@ -134,6 +140,15 @@ it("GENERATED-002: executes Astro twice and packages only the supplied page, ass
     expect(first.tar_bytes.equals(second.tar_bytes)).toBe(true);
     expect(first.receipt.routes).toEqual(["/p/workshop/"]);
     expect(first.receipt.renderer_id).toBe("cr-starter");
+    expect(first.receipt.warnings).toEqual([
+      `FONT_FALLBACK ${JSON.stringify({ token: "--font-sans", requested: capturedSans, effective: "system-ui, sans-serif" })}`,
+      'FONT_FALLBACK {"token":"--font-mono","requested":"Unbundled Mono","effective":"system-ui, sans-serif"}',
+    ]);
+    expect(second.receipt.warnings).toEqual(first.receipt.warnings);
+    expect(first.inputManifest.theme).toEqual(input.theme);
+    expect(
+      await readFile(join(first.materializedSourceDirectory, "build-inputs/theme/theme.json")),
+    ).toEqual(await readFile(join(inputDir, "theme/theme.json")));
     expect(first.filePaths.filter((p) => p.endsWith(".html"))).toEqual([
       "index.html",
     ]);
@@ -147,6 +162,10 @@ it("GENERATED-002: executes Astro twice and packages only the supplied page, ass
       "utf8",
     );
     expect(html).toContain("&lt;script&gt;");
+    expect(html).toContain("--font-sans:system-ui, sans-serif");
+    expect(html).toContain(`--font-editorial:${supportedEditorial}`);
+    expect(html).toContain("--font-mono:system-ui, sans-serif");
+    expect(html).not.toContain("Lato");
     expect(html).not.toContain("<script>alert('fixture')");
     expect(html).toContain("https://example.test/facts/");
     expect(html).toContain("11111111-1111-4111-8111-111111111111");
@@ -199,3 +218,23 @@ it("GENERATED-002: executes Astro twice and packages only the supplied page, ass
   // fails at the renderer-pin check. 90s could not fit one build here, so the
   // case could only ever time out rather than fail on its assertions.
 }, 900000);
+
+it("GENERATED-002: refuses an injected declaration in a font stack", async () => {
+  await mkdir(join(root, "scratchpad"), { recursive: true });
+  const dir = await mkdtemp(join(root, "scratchpad/generated-archive-"));
+  try {
+    const inputDirectory = join(dir, "input");
+    await fixtureInput(inputDirectory, {
+      "--font-sans": "Unbundled, system-ui; color: red",
+    });
+    await expect(
+      buildGeneratedPage({
+        inputDirectory,
+        workDirectory: join(dir, "work"),
+        outputDirectory: join(dir, "out"),
+      }),
+    ).rejects.toThrow("UNSUPPORTED_FONT");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

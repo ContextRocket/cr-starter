@@ -6,7 +6,7 @@ import {
 } from "../../../scripts/generated-page/build.ts";
 import type { BuildInputs } from "../../../scripts/generated-page/validate.ts";
 export const root = resolve(import.meta.dirname, "../../..");
-export async function fixtureInput(directory: string) {
+export async function fixtureInput(directory: string, themeTokens: Record<string, string> = {}) {
   const manifest = JSON.parse(
     await readFile(
       join(root, "__tests__/fixtures/generated-page/page.json"),
@@ -33,7 +33,7 @@ export async function fixtureInput(directory: string) {
   );
   const variant = {
     mode: "light",
-    tokens: site.theme.tokens,
+    tokens: { ...site.theme.tokens, ...themeTokens },
     radius: "0.5rem",
     warnings: [],
     typography: [],

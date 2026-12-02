@@ -24,10 +24,8 @@ import {
 import type { BuildInputs } from "./validate.ts";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const sourceRoots = ["src", "scripts", "schemas", "config"];
-// These are the fonts the Starter already serves through the fixed
-// ContextRocket brand-assets CDN. Customer-hosted fonts need a separate
-// admitted asset path; accepting arbitrary family names here would make a
-// generated page depend on a font that the reviewed theme did not publish.
+// Only known families may reach the generated stylesheet. Font assets still
+// require separate admission.
 const SUPPORTED_GENERATED_FONT_FAMILIES = new Set([
   "Inter Tight",
   "Geist Mono",
@@ -43,15 +41,26 @@ const SUPPORTED_GENERATED_FONT_FAMILIES = new Set([
   "Microsoft YaHei",
   "Noto Sans SC",
 ]);
-function supportedGeneratedFontStack(value: unknown): boolean {
-  if (typeof value !== "string") return false;
-  const families = value
-    .split(",")
-    .map((family) => family.trim().replace(/^(['"])(.*)\1$/, "$2"));
-  return (
-    families.length > 0 &&
-    families.every((family) => SUPPORTED_GENERATED_FONT_FAMILIES.has(family))
-  );
+const SYSTEM_GENERATED_FONT_FAMILIES = new Set([
+  "system-ui",
+  "sans-serif",
+  "serif",
+  "monospace",
+]);
+function generatedFontStack(token: string, value: unknown): string {
+  if (typeof value !== "string") fail("UNSUPPORTED_FONT", token);
+  const families = value.split(",").map((entry) => {
+    const css = entry.trim();
+    const match = /^(['"]?)([\p{L}\p{M}\p{N}_-]+(?: +[\p{L}\p{M}\p{N}_-]+)*)\1$/u.exec(css);
+    if (!match) fail("UNSUPPORTED_FONT", token);
+    return { css, name: match[2] };
+  });
+  const supported = families.filter(({ name }) => SUPPORTED_GENERATED_FONT_FAMILIES.has(name));
+  if (supported.length === families.length) return value;
+  const effective = supported.map(({ css }) => css);
+  if (!supported.some(({ css }) => SYSTEM_GENERATED_FONT_FAMILIES.has(css)))
+    effective.push("system-ui", "sans-serif");
+  return effective.join(", ");
 }
 export const sha256 = (bytes: Uint8Array | string) =>
   createHash("sha256").update(bytes).digest("hex");
@@ -424,15 +433,16 @@ export async function buildGeneratedPage({
   const themed = JSON.parse(
     await readFile(join(source, "config/site.json"), "utf8"),
   );
-  // ContextRocket's bundled typefaces are available from the shared brand CDN.
-  // Keep rejecting customer-hosted or otherwise unbundled font families until
-  // the renderer has an admitted font-asset adapter.
-  for (const [name, value] of Object.entries(themed.theme.tokens))
-    if (
-      name.startsWith("--font-") &&
-      !supportedGeneratedFontStack(value)
-    )
-      fail("UNSUPPORTED_FONT", name);
+  const warnings: string[] = [];
+  for (const [name, requested] of Object.entries(themed.theme.tokens)) {
+    if (!name.startsWith("--font-")) continue;
+    const effective = generatedFontStack(name, requested);
+    if (effective === requested) continue;
+    themed.theme.tokens[name] = effective;
+    warnings.push(`FONT_FALLBACK ${JSON.stringify({ token: name, requested, effective })}`);
+  }
+  if (warnings.length)
+    await writeJson(join(source, "config/site.json"), themed);
   if (!themed.assets.faviconIco)
     fail("MISSING_THEME_ICON", "A local published icon is required");
   await writeJson(join(source, "src/generated/manifest.json"), manifest);
@@ -531,7 +541,7 @@ export async function buildGeneratedPage({
       routes: [input.mount],
       assets: archive.filePaths.filter((p) => p !== pageFile),
       failures: [],
-      warnings: [],
+      warnings,
     },
     inputManifest: {
       target: {
