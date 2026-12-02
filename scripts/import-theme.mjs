@@ -34,6 +34,7 @@ const repoRoot = resolve(scriptsDir, "..");
 
 const SCHEMA_VERSION = "cr.theme.v1";
 const MODES = ["light", "dark"];
+const OPEN_FONT_URL = /^https:\/\/contextrocket\.cdn\.contextrocket\.com\/fonts\/([a-z0-9]+(?:-[a-z0-9]+)*)\/[0-9]+(?:\.[0-9]+){1,2}\/[A-Za-z0-9._-]+\.woff2$/;
 const REQUIRED_TOKENS = [
   "--background",
   "--foreground",
@@ -134,6 +135,33 @@ function safeName(value, where) {
   return value;
 }
 
+/** Resolve only a versioned ContextRocket open-font asset for an observed face. */
+function openFontStylesheets(variant) {
+  if (!Array.isArray(variant.typography)) {
+    throw new ImportError("theme variant typography must be a list");
+  }
+  const faces = new Map();
+  for (const [index, entry] of variant.typography.entries()) {
+    if (!isRecord(entry) || typeof entry.family_stack !== "string") {
+      throw new ImportError(`theme typography[${index}] is malformed`);
+    }
+    if (entry.font_url == null) continue;
+    const family = entry.family_stack.split(",", 1)[0].trim().replace(/^['"]|['"]$/g, "");
+    const match = typeof entry.font_url === "string" && OPEN_FONT_URL.exec(entry.font_url);
+    const expectedSlug = family.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    if (
+      entry.source !== "observed" ||
+      !family ||
+      !match ||
+      match[1] !== expectedSlug
+    ) {
+      throw new ImportError(`theme typography[${index}] has an unapproved font URL`);
+    }
+    faces.set(family, entry.font_url.replace(/[^/]+$/, "fonts.css"));
+  }
+  return [...faces].map(([family, stylesheet]) => ({ family, stylesheet }));
+}
+
 /** The `cr.theme.v1` fields this import reads, refused unless well-formed. */
 function parseThemeDocument(raw) {
   let document;
@@ -170,6 +198,7 @@ function parseThemeDocument(raw) {
     if (typeof variant.radius !== "string" || !variant.radius) {
       throw new ImportError(`theme.json variant ${mode} has no radius`);
     }
+    openFontStylesheets(variant);
     if (!Array.isArray(variant.warnings)) {
       throw new ImportError(`theme.json variant ${mode} warnings must be a list`);
     }
@@ -318,6 +347,7 @@ async function main() {
     ...next.theme,
     radius: variant.radius,
     tokens: { ...next.theme?.tokens, ...variant.tokens },
+    fontFaces: openFontStylesheets(variant),
   };
   next.assets = { ...next.assets, ...planned.assets };
   const nextText = `${JSON.stringify(next, null, 2)}\n`;
@@ -325,6 +355,9 @@ async function main() {
   const configLines = [
     ...diffFields("theme", { radius: site.theme?.radius }, { radius: next.theme.radius }),
     ...diffFields("theme.tokens", site.theme?.tokens, next.theme.tokens),
+    ...(JSON.stringify(site.theme?.fontFaces ?? []) === JSON.stringify(next.theme.fontFaces)
+      ? []
+      : [`  theme.fontFaces: ${jsonLine(site.theme?.fontFaces)} -> ${jsonLine(next.theme.fontFaces)}`]),
     ...diffFields("assets", site.assets, next.assets),
   ];
   const existing = new Set(listFiles(themeDir));

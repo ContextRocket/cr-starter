@@ -27,6 +27,33 @@ if (missing.length) {
   process.exit(1);
 }
 
+const fontFaces = site.theme?.fontFaces ?? [];
+if (!Array.isArray(fontFaces)) {
+  console.error("validate-theme: theme.fontFaces must be a list");
+  process.exit(1);
+}
+const fontCssUrl = /^https:\/\/contextrocket\.cdn\.contextrocket\.com\/fonts\/[a-z0-9]+(?:-[a-z0-9]+)*\/[0-9]+(?:\.[0-9]+){1,2}\/fonts\.css$/;
+for (const [index, face] of fontFaces.entries()) {
+  const expectedSlug = typeof face?.family === "string"
+    ? face.family.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+    : "";
+  const actualSlug = typeof face?.stylesheet === "string"
+    ? face.stylesheet.match(/\/fonts\/([a-z0-9]+(?:-[a-z0-9]+)*)\//)?.[1]
+    : undefined;
+  if (
+    !face ||
+    typeof face.family !== "string" ||
+    !face.family.trim() ||
+    /[<>;{}]/.test(face.family) ||
+    typeof face.stylesheet !== "string" ||
+    !fontCssUrl.test(face.stylesheet) ||
+    actualSlug !== expectedSlug
+  ) {
+    console.error(`validate-theme: theme.fontFaces[${index}] is not a versioned ContextRocket font`);
+    process.exit(1);
+  }
+}
+
 const contrastPairs = [
   ["--foreground", "--background", 4.5],
   ["--foreground", "--card", 4.5],

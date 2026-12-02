@@ -107,6 +107,9 @@ function hreflangHref(forLocale: string): string {
 
 const theme = siteConfig.theme;
 const themeTokenMap = theme.tokens as Record<string, string> | undefined;
+const themeFontFaces = (theme as typeof theme & {
+  fontFaces?: Array<{ family: string; stylesheet: string }>;
+}).fontFaces ?? [];
 const configuredSans = themeTokenMap?.["--font-sans"];
 const preloadInterTight =
   typeof configuredSans !== "string" || configuredSans.includes("Inter Tight");
@@ -313,6 +316,9 @@ const jsonLdPayload = jsonLd.length > 0 ? jsonLd : null;
         crossorigin
       />
     )}
+    {themeFontFaces.map((face) => (
+      <link rel="stylesheet" href={face.stylesheet} data-cr-font-family={face.family} />
+    ))}
     <style is:inline set:html={fontFaceCss}></style>
     <style is:inline>
       .sr-only {
