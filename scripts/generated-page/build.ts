@@ -232,7 +232,7 @@ export function generatedContextConfiguration(input: BuildInputs) {
     },
     features: {
       chatFab: Boolean(input.chat),
-      cookieConsent: input.chat ? ("on" as const) : ("off" as const),
+      cookieConsent: "off" as const,
     },
     chatEnvironment: input.chat
       ? {
@@ -347,9 +347,6 @@ export async function buildGeneratedPage({
   const config = JSON.parse(
     await readFile(join(root, "config/site.json"), "utf8"),
   );
-  const themeDocument = JSON.parse(
-    await readFile(join(inputRoot, "theme/theme.json"), "utf8"),
-  );
   config.company = {
     name: input.companyName,
     description: text(object(manifest.search).description),
@@ -370,24 +367,18 @@ export async function buildGeneratedPage({
       indexable: object(manifest.search).sitemap_include === true,
     },
   ];
-  // Keep the ContextRocket wordmark as the header fallback when a captured
-  // theme has no usable mark. A source logo imported below replaces it.
-  const defaultWordmark =
-    themeDocument.site_mode === "dark"
-      ? "/brand/logo-h-spark-white.svg"
-      : "/brand/logo-h-spark-ink.svg";
   config.assets = {
-    logo: defaultWordmark,
-    wordmark: defaultWordmark,
+    logo: "",
+    wordmark: "",
     faviconIco: "",
   };
   config.social = {};
   config.nav = { showAppLinks: false, links: [], footerLinks: [] };
   config.chrome = {
-    header: input.navigation ? "marketing" : "none",
+    header: "marketing",
     footer: "none",
     logoVariant: "wordmark",
-    showBrandLogo: Boolean(input.navigation),
+    showBrandLogo: true,
     poweredByTone: "ink",
     exemptPrefixes: [],
   };
@@ -404,7 +395,6 @@ export async function buildGeneratedPage({
   config.integrationConsentMode = "auto";
   config.theme = { tokens: {}, radius: "0.5rem" };
   config.brandAssetsUrl = "/brand";
-  if (themeDocument.site_mode === "dark") config.chrome.poweredByTone = "white";
   await writeJson(join(source, "config/site.json"), config);
   const env: NodeJS.ProcessEnv = {
     PATH: process.env.PATH,
@@ -421,7 +411,7 @@ export async function buildGeneratedPage({
       "--from",
       join(source, "build-inputs/theme"),
       "--purpose",
-      "site",
+      "published",
       "--config",
       join(source, "config/site.json"),
       "--public",
@@ -441,8 +431,25 @@ export async function buildGeneratedPage({
     themed.theme.tokens[name] = effective;
     warnings.push(`FONT_FALLBACK ${JSON.stringify({ token: name, requested, effective })}`);
   }
-  if (warnings.length)
-    await writeJson(join(source, "config/site.json"), themed);
+  // Keep the captured brand and action colors on a consistent light canvas.
+  Object.assign(themed.theme.tokens, {
+    "--background": "#ffffff",
+    "--foreground": "#171717",
+    "--card": "#ffffff",
+    "--card-foreground": "#171717",
+    "--muted": "#f5f5f5",
+    "--muted-foreground": "#525252",
+    "--text-secondary": "#525252",
+    "--text-tertiary": "#525252",
+    "--border": "#e5e5e5",
+    "--input": "#737373",
+    "--ring": "#525252",
+    "--nav-surface": "#ffffff",
+    "--nav-ink": "#171717",
+    "--nav-line": "#e5e5e5",
+  });
+  themed.chrome.showBrandLogo = Boolean(themed.assets.wordmark || themed.assets.logo);
+  await writeJson(join(source, "config/site.json"), themed);
   if (!themed.assets.faviconIco)
     fail("MISSING_THEME_ICON", "A local published icon is required");
   await writeJson(join(source, "src/generated/manifest.json"), manifest);
@@ -455,11 +462,10 @@ export async function buildGeneratedPage({
   );
   if (input.chat) {
     await mkdir(join(source, "public/embed"), { recursive: true });
-    for (const file of ["widget.js", "site-behaviors.js"])
-      await cp(
-        join(root, "public/embed", file),
-        join(source, "public/embed", file),
-      );
+    await cp(
+      join(root, "public/embed/widget.js"),
+      join(source, "public/embed/widget.js"),
+    );
   }
   const url = input.publicOrigin + input.mount;
   const indexed =

@@ -203,8 +203,8 @@ export function validateInputs(raw: unknown): BuildInputs {
     )
       fail("INVALID_NAVIGATION", "Unsupported navigation width");
     const links = array(navigation.links);
-    if (links.length < 1 || links.length > 12)
-      fail("INVALID_NAVIGATION", "Expected between 1 and 12 navigation links");
+    if (links.length > 12)
+      fail("INVALID_NAVIGATION", "Expected at most 12 navigation links");
     for (const rawLink of links) {
       const link = object(rawLink);
       if (

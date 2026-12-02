@@ -50,7 +50,7 @@ content model here. JSON Schema validation runs before renderer-specific checks.
 | `assetAdmissionReceiptId`             | Product asset-admission receipt for these canonical theme and asset bytes. The product publisher owns unsafe-SVG rejection.                                                                                                        |
 | `assets`                              | Complete relative-path-to-SHA256 map for `assets/`.                                                                                                                                                                                |
 | `factsLink`                           | Optional supplied `label` and `href`; links to a managed Facts bundle without copying it.                                                                                                                                          |
-| `navigation`                          | Optional source-site navigation: original `homeHref` and ordered `{label, href, variant}` links, with a shared `5xl` or `screen-xl` container width. The generated header renders these labels directly and does not invent links. |
+| `navigation`                          | Optional admitted Company website `homeHref` and shared `5xl` or `screen-xl` container width. Send `links: []` for the default logo-only header. |
 | `contact`, `chat`                     | Optional product-resolved binding: `appRef`, `organizationHandle`, `publicOrigin`, `apiOrigin`, `receiptId`. Chat also requires an origin-bound `publicApiKey`.                                                                    |
 
 Set the manifest renderer to `cr-starter` and `pinned_version` to
@@ -108,10 +108,11 @@ Analytics, other locales, and unsupported sections are refused. The route is
 not restricted to the onboarding `/p/` namespace. This is still a bounded
 semantic page producer; it does not import an arbitrary website or make its
 content structure unrestricted. `/cr/` remains an unselected proposal. Shared
-The renderer imports the theme's `site_mode` variant so the preview reflects
-the captured site's own surface and uses a contrasting ContextRocket
-attribution mark. BaseLayout provides optional source navigation, chat and
-consent; generated forms reuse the SDK's receipt and retry controller.
+The renderer imports the published variant of the captured Theme and uses a white canvas. The header
+links the Company mark to the admitted website when available. The footer
+renders the manifest's credit. The generated page keeps supplied chat and
+contact capabilities. Chat uses its guest disclosure and the page has no
+cookie banner.
 Facts publication, GitHub provisioning, product BuildPort cutover and browser
 capability provisioning remain outside this producer.
 
@@ -128,8 +129,8 @@ fictional supplied manifest in `__tests__/fixtures/generated-page/page.json`.
 The archive witness executes Astro twice, compares archive bytes, checks escaped
 content and proves Facts are linked, not included. It extracts the SDK archive,
 serves it under the non-root mount, parses HTML with script execution and remote
-resource loading disabled, and requests local HTML, CSS, form script, widget,
-consent and brand resources over HTTP. Each must return 200; Facts return 404
+resource loading disabled, and requests local HTML, CSS, form script, widget
+and brand resources over HTTP. Each must return 200. Facts return 404
 from this isolated bundle. Run it only with the shared
 build slot available. Validation and SDK receipt witnesses need no services or
 network. Contract: [generated page behavior](../features/generated-page/BEHAVIOR.md).

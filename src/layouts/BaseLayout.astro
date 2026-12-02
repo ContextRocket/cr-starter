@@ -45,7 +45,7 @@ interface Props {
   chatSubtitle?: string;
   chatGreeting?: string;
   navigation?: {
-    homeHref?: string;
+    homeHref?: string | null;
     links: NavLink[];
     containerWidth?: "5xl" | "screen-xl";
   };

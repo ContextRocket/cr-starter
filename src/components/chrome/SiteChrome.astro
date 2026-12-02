@@ -14,7 +14,7 @@ import type { BrandLogoAsset } from "@/components/chrome/brand-logo-types";
 import type { LocaleOption, NavLink } from "@/components/chrome/navigation-types";
 
 type NavigationOverride = {
-  homeHref?: string;
+  homeHref?: string | null;
   links: NavLink[];
   containerWidth?: "5xl" | "screen-xl";
 };
@@ -136,7 +136,7 @@ const headerProps = {
   links: navLinks,
   logo,
   brandName: siteConfig.companyName,
-  homeHref: navigation?.homeHref ?? homeHref(locale),
+  homeHref: navigation?.homeHref === undefined ? homeHref(locale) : navigation.homeHref,
   navLabel: t("nav.aria.primary"),
   openMenuLabel: t("nav.aria.openMenu"),
   closeMenuLabel: t("nav.aria.closeMenu"),
@@ -153,7 +153,7 @@ const headerProps = {
 {
   showHeader &&
     (useMinimal ? (
-      <MinimalHeader {...headerProps} />
+      <MinimalHeader {...headerProps} homeHref={headerProps.homeHref ?? undefined} />
     ) : (
       <Navbar {...headerProps} />
     ))

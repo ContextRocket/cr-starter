@@ -11,6 +11,9 @@ const { manifest, input }=Astro.props;
 const sections=array(manifest.sections).map(object).filter(s=>s.visible !== false).sort((a,b)=>Number(a.order)-Number(b.order));
 const assets=array(manifest.assets).map(object);
 const search=object(manifest.search);
+const containerWidth = input.navigation?.containerWidth ?? "5xl";
+const containerClass = containerWidth === "5xl" ? "max-w-5xl" : "max-w-screen-xl";
+const navigation = { homeHref: input.navigation?.homeHref ?? null, links: [], containerWidth };
 const images=(section:Record<string,unknown>)=>array(section.asset_ids ?? []).map(id=>assets.find(a=>a.asset_id===id)!);
 function contactFormView(section:Record<string,unknown>): GeneratedContactFormView {
   const b=object(section.binding);
@@ -27,8 +30,8 @@ function ctaHref(section:Record<string,unknown>):string {
   return `#${text(sections.find(s=>s.type==='contact_form' && object(s.binding).binding_id===section.form_binding_id)!.id)}`;
 }
 ---
-<BaseLayout locale="en" path={input.mount} title={text(search.title)} titleIsExact description={text(search.description)} robots={text(search.robots_intent) as 'index,follow' | 'noindex,nofollow'} includeSiteJsonLd={false} cookieBannerPlacement="inline" fontAssets={{}} navigation={input.navigation ? { ...input.navigation, homeHref: input.navigation.homeHref ?? `${input.publicOrigin}/` } : undefined}>
-  <main id="main-content" class="mx-auto w-full max-w-6xl space-y-14 px-5 py-8 sm:space-y-20 sm:px-8 sm:py-16">
+<BaseLayout locale="en" path={input.mount} title={text(search.title)} titleIsExact description={text(search.description)} robots={text(search.robots_intent) as 'index,follow' | 'noindex,nofollow'} includeSiteJsonLd={false} fontAssets={{}} navigation={navigation}>
+  <main id="main-content" class:list={["mx-auto w-full space-y-14 px-4 py-8 sm:space-y-20 sm:px-8 sm:py-16", containerClass]}>
     {sections.map(s=> s.type==='contact_form' ? <GeneratedContactForm view={contactFormView(s)} /> : s.type==='fact_gap' ? (
       // A gap is our prompt, not the customer's copy. It is shown only on the
       // private review surface; a public or contact-enabled build shows its
@@ -46,9 +49,9 @@ function ctaHref(section:Record<string,unknown>):string {
         </section>
       ) : null
     ) : (
-      <section id={text(s.id)} class:list={["space-y-5", s.type === "hero" && "rounded-3xl border border-border bg-secondary/50 px-6 py-10 sm:px-10 sm:py-14 lg:px-14 lg:py-16"]}>
+      <section id={text(s.id)} class="space-y-5">
         {s.type==='hero' ? <div class="max-w-3xl space-y-6">
-          {s.eyebrow && <p class="text-sm/6 font-semibold tracking-wide text-primary">{text(s.eyebrow)}</p>}
+          {s.eyebrow && <p class="text-sm/6 font-semibold tracking-wide text-muted-foreground">{text(s.eyebrow)}</p>}
           <h1 class="max-w-[18ch] text-4xl/none font-semibold tracking-tight text-balance sm:text-6xl/none">{text(s.headline)}</h1>
           {(s.subhead || s.subtitle || s.description) && <p class="max-w-2xl text-lg/8 text-muted-foreground text-pretty">{text(s.subhead || s.subtitle || s.description)}</p>}
           {array(s.paragraphs ?? s.body ?? []).map(p=><p class="max-w-2xl leading-7 text-pretty">{text(p)}</p>)}
@@ -63,6 +66,10 @@ function ctaHref(section:Record<string,unknown>):string {
       </section>
     ))}
     {input.factsLink && <nav><a class="underline" href={input.factsLink.href}>{input.factsLink.label}</a></nav>}
-    {manifest.disclosure_mode==='contextrocket' && <ContextRocketBadge variant="inline" tone={siteConfig.chrome.poweredByTone} />}
   </main>
+  {manifest.disclosure_mode==='contextrocket' && (
+    <footer class:list={["mx-auto w-full px-4 pb-8 sm:px-8", containerClass]}>
+      <ContextRocketBadge variant="inline" tone={siteConfig.chrome.poweredByTone} />
+    </footer>
+  )}
 </BaseLayout>

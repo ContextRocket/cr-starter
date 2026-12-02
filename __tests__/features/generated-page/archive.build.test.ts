@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join, extname, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { Window } from "happy-dom";
-import { buildGeneratedPage } from "../../../scripts/generated-page/build";
+import { buildGeneratedPage, fileInventory } from "../../../scripts/generated-page/build";
 import { fixtureInput, root } from "./support";
 async function mountedArchiveSmoke(
   archivePath: string,
@@ -65,6 +65,24 @@ async function mountedArchiveSmoke(
     expect(
       document.querySelector('link[rel="canonical"]')?.getAttribute("href"),
     ).toBe("https://example.test" + mount);
+    const header = document.querySelector("header nav");
+    const main = document.querySelector("main");
+    expect(
+      Array.from(header?.querySelectorAll("a[href]") ?? []).map((link) =>
+        link.getAttribute("href"),
+      ),
+    ).toEqual(["https://company.example.test/"]);
+    expect(header?.querySelector("details")).toBeNull();
+    expect(header?.querySelector("img")?.getAttribute("src")).toBe(
+      mount + "theme/marks/company-light.svg",
+    );
+    for (const element of [header, main]) {
+      expect(element?.classList.contains("max-w-5xl")).toBe(true);
+      expect(element?.classList.contains("px-4")).toBe(true);
+      expect(element?.classList.contains("sm:px-8")).toBe(true);
+    }
+    expect(document.querySelector("footer img")?.getAttribute("alt")).toContain("ContextRocket");
+    expect(document.querySelector("#cr-cookie-banner")).toBeNull();
     const resources = Array.from(
       document.querySelectorAll(
         'script[src], img[src], link[rel="stylesheet"], link[rel="modulepreload"], link[rel="preload"], link[rel="icon"], link[rel="manifest"]',
@@ -95,7 +113,7 @@ async function mountedArchiveSmoke(
       ),
     ).toBe(true);
     expect(served.has(mount + "embed/widget.js")).toBe(true);
-    expect(served.has(mount + "embed/site-behaviors.js")).toBe(true);
+    expect(served.has(mount + "embed/site-behaviors.js")).toBe(false);
     // The build packages a supplied asset even when this fixture's sections do
     // not reference it, so read it directly: nothing in the page links to it,
     // and asserting on `served` only ever described what the page linked to.
@@ -125,7 +143,21 @@ it("GENERATED-002: executes Astro twice and packages only the supplied page, ass
       "--font-sans": capturedSans,
       "--font-editorial": supportedEditorial,
       "--font-mono": "Unbundled Mono",
+      "--background": "#fdfaf2",
     });
+    const themeDir = join(inputDir, "theme");
+    const themePath = join(themeDir, "theme.json");
+    const theme = JSON.parse(await readFile(themePath, "utf8"));
+    theme.marks = [{ role: "wordmark", files: { light: "company-light.svg" } }];
+    await mkdir(join(themeDir, "marks"));
+    await copyFile(
+      join(inputDir, "assets/brand/logo-h-spark-ink.svg"),
+      join(themeDir, "marks/company-light.svg"),
+    );
+    await writeFile(themePath, JSON.stringify(theme));
+    input.theme.files = await fileInventory(themeDir);
+    input.navigation = { homeHref: "https://company.example.test/", links: [] };
+    await writeFile(join(inputDir, "build-input.json"), JSON.stringify(input));
     const first = await buildGeneratedPage({
       inputDirectory: inputDir,
       workDirectory: join(dir, "work-a"),
@@ -171,9 +203,11 @@ it("GENERATED-002: executes Astro twice and packages only the supplied page, ass
     expect(html).toContain("11111111-1111-4111-8111-111111111111");
     expect(html).toContain("data-generated-contact-form");
     expect(html).toContain('data-contextrocket-mode="live"');
-    expect(html).toContain('data-contextrocket-consent-gate="true"');
+    expect(html).not.toContain('data-contextrocket-consent-gate="true"');
+    expect(html).toContain("--background:#ffffff");
+    expect(html).toContain("--foreground:#171717");
     expect(first.filePaths).toContain("embed/widget.js");
-    expect(first.filePaths).toContain("embed/site-behaviors.js");
+    expect(first.filePaths).not.toContain("embed/site-behaviors.js");
     expect(html).not.toContain('data-mode="demo"');
     expect(html).toContain("https://example.test/p/workshop/");
     const mountedResources = await mountedArchiveSmoke(
