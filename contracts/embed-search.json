@@ -1,0 +1,21 @@
+{
+  "contract": "contextrocket.embed-search.consumer.v1",
+  "consumer": "cr-starter",
+  "artifact": {
+    "package": "@contextrocket/embed-search",
+    "localSource": "/embed/search.js"
+  },
+  "componentAttributes": [
+    "data-contextrocket-api-base",
+    "data-contextrocket-api-key",
+    "data-contextrocket-search"
+  ],
+  "localeAttribute": "lang",
+  "api": {
+    "method": "POST",
+    "path": "/public/search/suggestions",
+    "body": ["query"],
+    "headers": ["Origin", "X-Api-Key"],
+    "responseFields": ["status", "suggestions", "url", "title", "snippet"]
+  }
+}

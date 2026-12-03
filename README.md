@@ -106,6 +106,13 @@ Shared layout, i18n runtime, blog engine, discovery routes, and the built embed
 widget are starter-owned. The checked-in widget keeps a standalone clone
 installable without sibling repositories.
 
+Website Search is an optional header integration. Enable
+`PUBLIC_WEBSITE_SEARCH_ENABLED=true` and provide a separate site-bound
+`PUBLIC_CONTEXTROCKET_SEARCH_API_KEY`; it does not reuse the chat key. The
+starter loads its checked-in `/embed/search.js` artifact only when enabled and
+passes the active page locale and theme tokens to the widget. Refresh the local
+artifact with `pnpm run build:search` from a checkout with the sibling `cr-sdk`.
+
 **Default surface:** home, an editable testimonial carousel, configurable Markdown blog,
 localized contact-form example, and a ContextRocket chat launcher. The contact form
 runs in safe demo mode by default. Testimonial examples are clearly labeled and

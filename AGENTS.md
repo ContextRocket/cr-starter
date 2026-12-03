@@ -165,8 +165,9 @@ pnpm run build:embeds
 ```
 
 This optional contributor command expects a sibling `../cr-sdk` checkout and
-refreshes the chat widget, contact-form bridge, and site-behaviors bundle. Normal starter builds
-use the checked-in assets and do not need that checkout.
+refreshes the chat widget, contact-form bridge, site-behaviors bundle, and
+website Search widget. Normal starter builds use the checked-in assets and do
+not need that checkout.
 
 For a local or self-hosted install, use the checked-in artifact:
 

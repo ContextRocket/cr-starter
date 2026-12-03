@@ -22,6 +22,13 @@
       "file": "embed/site-behaviors.js",
       "bytes": 13323,
       "sha256": "8314c012a41209c3ffc3a9c7d4095b3b337380e21f2f0b5dd1dfcfe71eef7a02"
+    },
+    "websiteSearch": {
+      "package": "@contextrocket/embed-search",
+      "version": "0.1.0",
+      "file": "embed/search.js",
+      "bytes": 8073,
+      "sha256": "4026d77f6faac2ea5aed20adc30efc324ac42971757ace5f7812e800b5b350e6"
     }
   }
 }

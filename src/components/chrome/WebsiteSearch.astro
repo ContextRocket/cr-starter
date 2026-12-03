@@ -1,0 +1,29 @@
+---
+import { siteConfig } from "@/config/site.config";
+
+interface Props {
+  locale: string;
+}
+
+const { locale } = Astro.props;
+const style = [
+  "--cr-search-border: var(--input, var(--border, #E3E0D9))",
+  "--cr-search-focus: var(--ring, var(--brand-accent, #0E0F13))",
+  "--cr-search-foreground: var(--foreground, #0E0F13)",
+  "--cr-search-hover: var(--muted, #F4F2ED)",
+  "--cr-search-muted: var(--muted-foreground, #5E616B)",
+  "--cr-search-radius: var(--radius, 0.5rem)",
+  "--cr-search-surface: var(--card, #FFFFFF)",
+].join(";");
+---
+
+{siteConfig.features.websiteSearch && (
+  <div
+    class="w-full min-w-0"
+    data-contextrocket-search
+    data-contextrocket-api-base={siteConfig.contextrocket.apiBaseUrl}
+    data-contextrocket-api-key={siteConfig.websiteSearch.apiKey}
+    lang={locale}
+    style={style}
+  ></div>
+)}

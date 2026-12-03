@@ -67,6 +67,7 @@ const siteDataExt = siteData as typeof siteData & {
     attribution?: boolean;
     testimonials?: boolean;
     topics?: boolean;
+    websiteSearch?: boolean;
     cookieConsent?: "auto" | "on" | "off";
     cookieConsentCopy?: CookieConsentCopy;
   };
@@ -104,6 +105,9 @@ const siteDataExt = siteData as typeof siteData & {
     fullscreen?: boolean;
     fullscreenOnOpen?: boolean;
     fullscreenOnLoad?: boolean;
+  };
+  websiteSearch?: {
+    widgetSrc?: string;
   };
   contactForm?: {
     mode?: "demo" | "live";
@@ -162,6 +166,16 @@ const consentBanner = shouldShowConsentBanner(
   integrationConsentMode,
   integrations,
 );
+const websiteSearchEnabled = envBool(
+  "PUBLIC_WEBSITE_SEARCH_ENABLED",
+  siteDataExt.features.websiteSearch ?? false,
+);
+const websiteSearchApiKey = env("PUBLIC_CONTEXTROCKET_SEARCH_API_KEY", "");
+if (websiteSearchEnabled && !websiteSearchApiKey.trim()) {
+  throw new Error(
+    "PUBLIC_CONTEXTROCKET_SEARCH_API_KEY is required when website search is enabled.",
+  );
+}
 
 export const siteConfig = {
   trailingSlash:
@@ -220,6 +234,7 @@ export const siteConfig = {
       siteDataExt.features.testimonials ?? false,
     ),
     topics: siteDataExt.features.topics ?? false,
+    websiteSearch: websiteSearchEnabled,
     languageSelector: envBool(
       "PUBLIC_LANGUAGE_SELECTOR_ENABLED",
       siteData.features.languageSelector,
@@ -356,6 +371,11 @@ export const siteConfig = {
       "PUBLIC_CR_CHAT_FULLSCREEN_ON_LOAD",
       siteDataExt.chat?.fullscreenOnLoad ?? false,
     ),
+  },
+
+  websiteSearch: {
+    widgetSrc: siteDataExt.websiteSearch?.widgetSrc ?? "/embed/search.js",
+    apiKey: websiteSearchApiKey,
   },
 
   contactForm: {

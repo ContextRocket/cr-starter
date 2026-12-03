@@ -26,3 +26,14 @@ Then an exact route or nested page marks that link as current,
 And in-page fragment links and external links are never marked current.
 
 Never mark the home link current on every route or treat an anchor CTA as a page.
+
+## CHROME-004: Website Search is an optional header capability
+
+Given a site opts in and provides its separate site-bound Search key,
+When shared chrome renders,
+Then the localized Search widget uses the pinned local artifact and site theme,
+And both desktop and mobile headers preserve keyboard and touch access,
+And Agent chat remains independently available.
+
+When Website Search is disabled,
+Then the header emits no Search control and the page loads no Search artifact.

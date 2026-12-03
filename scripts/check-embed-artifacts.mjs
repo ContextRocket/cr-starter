@@ -13,6 +13,7 @@ const expected = {
   chat: "@contextrocket/embed-chat",
   contactForm: "@contextrocket/sdk",
   siteBehaviors: "@contextrocket/sdk",
+  websiteSearch: "@contextrocket/embed-search",
 };
 
 if (

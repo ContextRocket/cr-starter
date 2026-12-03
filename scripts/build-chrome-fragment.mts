@@ -13,7 +13,7 @@
 // The backend re-pins the three emitted files whenever the chrome changes.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { rendererPins } from "./generated-page/build.ts";
@@ -30,16 +30,6 @@ if (!outDir) {
 
 function sha256(value) {
   return createHash("sha256").update(value).digest("hex");
-}
-
-async function inventoryHash(dir) {
-  const files = await readdir(dir, { recursive: true });
-  const entries = [];
-  for (const file of files.sort()) {
-    const path = join(dir, file);
-    if ((await stat(path)).isFile()) entries.push(`${file}:${sha256(await readFile(path))}`);
-  }
-  return sha256(entries.join("\n"));
 }
 
 function stripComments(css) {
@@ -62,10 +52,6 @@ function splitTopLevel(value, separator) {
   parts.push(value.slice(start));
   return parts;
 }
-
-type CssNode =
-  | { type: "rule"; selectors: string[]; body: string }
-  | { type: "at"; name: string; prelude: string; children: CssNode[]; rawBody: string };
 
 function parseCss(css) {
   const nodes = [];

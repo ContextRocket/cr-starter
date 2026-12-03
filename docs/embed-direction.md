@@ -27,6 +27,7 @@ a readable width on desktop while using the available screen on mobile.
 | --- | --- | --- |
 | `packages/sdk` | `@contextrocket/sdk` | A2A client + `createCRClient` |
 | `packages/embed-chat` | `@contextrocket/embed-chat` | Chat widget IIFE |
+| `packages/embed-search` | `@contextrocket/embed-search` | Optional website Search suggestions |
 
 The browser bridge submits contacts to `POST /api/orgs/{org_ref}/contacts`, with the configured organization handle in the path. It sends contact fields and attribution in the JSON body; organization selection is not repeated in a query parameter or body field. The receipt identifies the request as `contact_id`.
 
@@ -94,6 +95,14 @@ the standalone widget uses the same validator and catalog. Unknown or malformed
 data parts are omitted.
 
 Future widgets are additional `packages/embed-*` in `cr-sdk`.
+
+The optional website Search widget is sourced from `packages/embed-search` and
+is checked in as `public/embed/search.js` for static offline builds. It uses a
+separate site-bound Search key and the verified current-public-page API. It is
+disabled by default; `PUBLIC_WEBSITE_SEARCH_ENABLED=true` opts a site in, and
+`PUBLIC_CONTEXTROCKET_SEARCH_API_KEY` supplies its browser credential. The
+starter passes the page locale and semantic theme tokens. No public CDN URL is
+configured until this artifact has a separately reviewed release.
 
 `pnpm run build:widget` is an optional contributor workflow and expects a
 sibling `../cr-sdk` checkout. The starter itself does not import either SDK

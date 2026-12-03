@@ -91,6 +91,7 @@
     "blog": true,
     "testimonials": true,
     "topics": false,
+    "websiteSearch": false,
     "chatFab": true,
     "languageSelector": true,
     "poweredByBadge": true,
@@ -104,6 +105,9 @@
     "fullscreenOnOpen": false,
     "fullscreenOnLoad": false,
     "launcherColor": "ink"
+  },
+  "websiteSearch": {
+    "widgetSrc": "/embed/search.js"
   },
   "contactForm": {
     "mode": "demo",

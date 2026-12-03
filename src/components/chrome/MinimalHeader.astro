@@ -3,6 +3,7 @@
 import BrandLogo from "@/components/chrome/BrandLogo.astro";
 import type { BrandLogoAsset } from "@/components/chrome/brand-logo-types";
 import type { LocaleOption, NavLink } from "@/components/chrome/navigation-types";
+import WebsiteSearch from "@/components/chrome/WebsiteSearch.astro";
 
 interface Props {
   links: NavLink[];
@@ -16,6 +17,7 @@ interface Props {
   locale?: string;
   localeOptions?: LocaleOption[];
   changeLanguageLabel: string;
+  showWebsiteSearch?: boolean;
   className?: string;
   containerClassName?: string;
 }
@@ -30,6 +32,7 @@ const {
   locale = "en",
   localeOptions = [],
   changeLanguageLabel,
+  showWebsiteSearch = false,
   className = "",
   containerClassName = "max-w-screen-md px-4 sm:px-6",
 } = Astro.props;
@@ -48,8 +51,8 @@ const showLocale = showLanguageSelector && localeOptions.length > 1;
       {logo ? <BrandLogo logo={logo} brandName={brandName} /> : brandName}
     </a>
 
-    {(links.length > 0 || showLocale) && (
-      <div class="flex min-w-0 items-center gap-2 sm:gap-6">
+    {(links.length > 0 || showLocale || showWebsiteSearch) && (
+      <div class="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:gap-6">
         {links.map((link) => (
           link.variant === "primary" ? (
             <a
@@ -72,6 +75,12 @@ const showLocale = showLanguageSelector && localeOptions.length > 1;
             </a>
           )
         ))}
+
+        {showWebsiteSearch && (
+          <div class="basis-full min-w-0 sm:basis-auto sm:w-56">
+            <WebsiteSearch locale={locale} />
+          </div>
+        )}
 
         {showLocale && (
           <details class="relative z-[70]">

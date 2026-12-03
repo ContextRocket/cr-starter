@@ -43,6 +43,13 @@ const artifacts = {
       },
     ],
   },
+  "website-search": {
+    source: "packages/embed-search/dist/search.js",
+    packageJson: "packages/embed-search/package.json",
+    target: "public/embed/search.js",
+    key: "websiteSearch",
+    packageName: "@contextrocket/embed-search",
+  },
 };
 
 const name = process.argv[2];
