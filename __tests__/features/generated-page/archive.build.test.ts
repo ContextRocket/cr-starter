@@ -138,7 +138,8 @@ it("GENERATED-002: executes Astro twice and packages only the supplied page, ass
   try {
     const inputDir = join(dir, "input");
     const capturedSans = 'Lato, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-    const supportedEditorial = '"Newsreader", Georgia, serif';
+    const supportedEditorial = '"Noto Sans Arabic", "Newsreader", Georgia, serif';
+    const themeFontRoot = "https://contextrocket.cdn.contextrocket.com/fonts/noto-sans-arabic/2.012";
     const { input } = await fixtureInput(inputDir, {
       "--font-sans": capturedSans,
       "--font-editorial": supportedEditorial,
@@ -151,6 +152,11 @@ it("GENERATED-002: executes Astro twice and packages only the supplied page, ass
     const themeDir = join(inputDir, "theme");
     const themePath = join(themeDir, "theme.json");
     const theme = JSON.parse(await readFile(themePath, "utf8"));
+    theme.variants.light.typography = [{
+      family_stack: '"Noto Sans Arabic", serif',
+      font_url: `${themeFontRoot}/NotoSansArabic-Arabic.woff2`,
+      source: "observed",
+    }];
     theme.marks = [{ role: "wordmark", files: { light: "company-light.svg", dark: "company-dark.svg" } }];
     await mkdir(join(themeDir, "marks"));
     await copyFile(
@@ -203,6 +209,7 @@ it("GENERATED-002: executes Astro twice and packages only the supplied page, ass
     expect(html).toContain("&lt;script&gt;");
     expect(html).toContain("--font-sans:system-ui, sans-serif");
     expect(html).toContain(`--font-editorial:${supportedEditorial}`);
+    expect(html).toContain(`href="${themeFontRoot}/fonts.css" data-cr-font-family="Noto Sans Arabic"`);
     expect(html).toContain("--font-mono:system-ui, sans-serif");
     expect(html).not.toContain("Lato");
     expect(html).not.toContain("<script>alert('fixture')");

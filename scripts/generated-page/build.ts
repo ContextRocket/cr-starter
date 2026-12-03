@@ -25,8 +25,7 @@ import {
 import type { BuildInputs } from "./validate.ts";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const sourceRoots = ["src", "scripts", "schemas", "config"];
-// Only known families may reach the generated stylesheet. Font assets still
-// require separate admission.
+// Families available without an approved Theme font stylesheet.
 const SUPPORTED_GENERATED_FONT_FAMILIES = new Set([
   "Inter Tight",
   "Geist Mono",
@@ -48,7 +47,11 @@ const SYSTEM_GENERATED_FONT_FAMILIES = new Set([
   "serif",
   "monospace",
 ]);
-function generatedFontStack(token: string, value: unknown): string {
+function generatedFontStack(
+  token: string,
+  value: unknown,
+  approvedThemeFamilies: ReadonlySet<string>,
+): string {
   if (typeof value !== "string") fail("UNSUPPORTED_FONT", token);
   const families = value.split(",").map((entry) => {
     const css = entry.trim();
@@ -56,7 +59,9 @@ function generatedFontStack(token: string, value: unknown): string {
     if (!match) fail("UNSUPPORTED_FONT", token);
     return { css, name: match[2] };
   });
-  const supported = families.filter(({ name }) => SUPPORTED_GENERATED_FONT_FAMILIES.has(name));
+  const supported = families.filter(({ name }) =>
+    SUPPORTED_GENERATED_FONT_FAMILIES.has(name) || approvedThemeFamilies.has(name)
+  );
   if (supported.length === families.length) return value;
   const effective = supported.map(({ css }) => css);
   if (!supported.some(({ css }) => SYSTEM_GENERATED_FONT_FAMILIES.has(css)))
@@ -428,10 +433,14 @@ export async function buildGeneratedPage({
   const themed = JSON.parse(
     await readFile(join(source, "config/site.json"), "utf8"),
   );
+  // The importer validates these faces and their stylesheet URLs before writing.
+  const approvedThemeFamilies = new Set<string>(
+    themed.theme.fontFaces.map(({ family }: { family: string }) => family),
+  );
   const warnings: string[] = [];
   for (const [name, requested] of Object.entries(themed.theme.tokens)) {
     if (!name.startsWith("--font-")) continue;
-    const effective = generatedFontStack(name, requested);
+    const effective = generatedFontStack(name, requested, approvedThemeFamilies);
     if (effective === requested) continue;
     themed.theme.tokens[name] = effective;
     warnings.push(`FONT_FALLBACK ${JSON.stringify({ token: name, requested, effective })}`);
