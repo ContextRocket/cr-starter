@@ -10,6 +10,7 @@ async function mountedArchiveSmoke(
   archivePath: string,
   directory: string,
   mount: string,
+  themeFontStylesheet: string,
 ) {
   await mkdir(directory);
   execFileSync("tar", ["-xzf", archivePath, "-C", directory]);
@@ -88,7 +89,9 @@ async function mountedArchiveSmoke(
         'script[src], img[src], link[rel="stylesheet"], link[rel="modulepreload"], link[rel="preload"], link[rel="icon"], link[rel="manifest"]',
       ),
     ).map((node) => node.getAttribute("src") ?? node.getAttribute("href")!);
+    expect(resources).toContain(themeFontStylesheet);
     for (const resource of resources) {
+      if (resource === themeFontStylesheet) continue;
       // Only local reads: no script execution, capability requests or external fetches.
       expect(resource.startsWith(mount)).toBe(true);
       expect(resource).not.toContain(mount + mount.slice(1));
@@ -231,6 +234,7 @@ it("GENERATED-002: executes Astro twice and packages only the supplied page, ass
       first.archivePath,
       join(dir, "mounted"),
       input.mount,
+      `${themeFontRoot}/fonts.css`,
     );
     input.pins.sdkSha256 = "0".repeat(64);
     await writeFile(join(inputDir, "build-input.json"), JSON.stringify(input));
