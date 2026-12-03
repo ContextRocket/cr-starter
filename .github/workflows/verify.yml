@@ -16,18 +16,41 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cr-starter
     steps:
       - uses: actions/checkout@v6
+        with:
+          path: cr-starter
+          persist-credentials: false
+
+      - uses: actions/checkout@v6
+        with:
+          repository: ContextRocket/cr-sdk
+          ref: 3c8615584858d9647b2a8aa897bc451b3ba3db6d
+          path: cr-sdk
+          persist-credentials: false
 
       - uses: pnpm/action-setup@v6
         with:
           version: 10.14.0
+          package_json_file: cr-starter/package.json
 
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
+          node-version-file: cr-starter/.nvmrc
           cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
+          cache-dependency-path: |
+            cr-sdk/pnpm-lock.yaml
+            cr-starter/pnpm-lock.yaml
 
-      - run: pnpm install --frozen-lockfile
+      - name: Build the pinned SDK packages
+        working-directory: cr-sdk
+        run: |
+          pnpm install --frozen-lockfile --prod=false
+          pnpm --filter @contextrocket/sdk run build
+          pnpm --filter @contextrocket/site-publisher run build
+
+      - run: pnpm install --frozen-lockfile --prod=false
       - run: pnpm run verify
