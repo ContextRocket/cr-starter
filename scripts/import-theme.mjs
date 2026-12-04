@@ -135,7 +135,7 @@ function safeName(value, where) {
   return value;
 }
 
-/** Resolve only a versioned ContextRocket open-font asset for an observed face. */
+/** Resolve only a versioned ContextRocket open-font asset with open_library provenance. */
 function openFontStylesheets(variant) {
   if (!Array.isArray(variant.typography)) {
     throw new ImportError("theme variant typography must be a list");
@@ -150,7 +150,7 @@ function openFontStylesheets(variant) {
     const match = typeof entry.font_url === "string" && OPEN_FONT_URL.exec(entry.font_url);
     const expectedSlug = family.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     if (
-      entry.source !== "observed" ||
+      entry.source !== "open_library" ||
       !family ||
       !match ||
       match[1] !== expectedSlug

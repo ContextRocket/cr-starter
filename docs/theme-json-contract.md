@@ -33,8 +33,10 @@ longer uses. Every other field stays fork-owned. The candidate config must pass
 `scripts/validate-theme.mjs` before anything is written; a theme that fails the
 contrast check is reported and nothing changes.
 
-For an observed face in the ContextRocket open-font allowlist, the import also
-stores its versioned CDN `fonts.css` URL in `theme.fontFaces`. The layout loads
+For a face with `source: "open_library"` in the ContextRocket open-font
+allowlist, the import also stores its versioned CDN `fonts.css` URL in
+`theme.fontFaces`. A global-library URL with any other provenance is refused.
+The layout loads
 those stylesheets so the matching family in `theme.tokens["--font-sans"]` is
 available to the page. Unresolved or non-allowlisted faces do not get a remote
 stylesheet. If the CDN is unavailable, the configured system fallback remains

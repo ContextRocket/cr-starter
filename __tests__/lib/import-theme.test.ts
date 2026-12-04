@@ -156,4 +156,37 @@ scenario("a fork imports a published theme for its own site", () => {
       assert.ok(!existsSync(path.join(publicDir, "theme")));
     });
   });
+
+  it("loads an approved open-library font only with open_library provenance", () => {
+    const bundle = path.join(scratch, "open-font");
+    themeBundle(bundle);
+    const themePath = path.join(bundle, "theme.json");
+    const document = JSON.parse(readFileSync(themePath, "utf8"));
+    const typography = {
+      role: "body",
+      family_stack: "Noto Sans Arabic, sans-serif",
+      generic_fallback: "sans-serif",
+      source: "open_library",
+      loadable: true,
+      font_url: "https://contextrocket.cdn.contextrocket.com/fonts/noto-sans-arabic/2.012/noto-sans-arabic-regular.woff2",
+    };
+    document.variants.light.typography = [typography];
+    document.variants.dark.typography = [typography];
+    writeFileSync(themePath, `${JSON.stringify(document)}\n`);
+
+    assert.equal(runImport(bundle).status, 0);
+    const imported = JSON.parse(readFileSync(sitePath, "utf8"));
+    assert.deepEqual(imported.theme.fontFaces, [{
+      family: "Noto Sans Arabic",
+      stylesheet: "https://contextrocket.cdn.contextrocket.com/fonts/noto-sans-arabic/2.012/fonts.css",
+    }]);
+
+    const before = readFileSync(sitePath, "utf8");
+    for (const mode of ["light", "dark"]) {
+      document.variants[mode].typography[0].source = "observed";
+    }
+    writeFileSync(themePath, `${JSON.stringify(document)}\n`);
+    assert.notEqual(runImport(bundle).status, 0);
+    assert.equal(readFileSync(sitePath, "utf8"), before);
+  });
 });
