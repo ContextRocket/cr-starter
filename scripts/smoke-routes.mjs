@@ -37,9 +37,19 @@ const proxyPathAliases = new Map([
   [`/${blogFeedPath}`, "/feed.xml"],
   [`${blogBasePath}/sitemap.xml`, "/sitemap.xml"],
 ]);
-const locales = site.locales ?? ["en"];
-const defaultLocale = site.defaultLocale ?? locales[0];
-const multiLocale = locales.length > 1;
+const configuredLocales = site.locales ?? ["en"];
+const locales = configuredLocales.flatMap((locale) => {
+  try { return Intl.getCanonicalLocales(locale); } catch { return []; }
+});
+const configuredDefault = site.defaultLocale ?? locales[0];
+let defaultLocale = configuredDefault;
+try { defaultLocale = Intl.getCanonicalLocales(configuredDefault)[0] ?? configuredDefault; }
+catch { /* The i18n check reports malformed configuration. */ }
+const regionalOnly = locales.length === 1 && (() => {
+  try { return Intl.getCanonicalLocales(locales[0])[0].includes("-"); }
+  catch { return false; }
+})();
+const multiLocale = locales.length > 1 || regionalOnly;
 const features = site.features ?? {};
 
 /** Prefer directory/index.html; also accept flat .html for host quirks. */

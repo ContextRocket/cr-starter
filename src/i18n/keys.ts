@@ -3,9 +3,6 @@
  * Pattern: const t = createT(locale); t("blog.title")
  */
 
-import { en } from "./messages/en";
-import { es } from "./messages/es";
-import { de } from "./messages/de";
 import {
   createTranslator,
   createArrayTranslator,
@@ -15,7 +12,11 @@ import {
   type ArrayTranslator,
   type TranslationValues,
 } from "./translator";
-import type { SupportedLocale } from "./messages/registry";
+import {
+  baseLanguageTag,
+  MESSAGE_BUNDLES,
+  type SupportedLocale,
+} from "./messages/registry";
 
 export type {
   Path,
@@ -26,20 +27,28 @@ export type {
   Messages,
 };
 
-const trees: Record<SupportedLocale, Messages> = {
-  en: en as unknown as Messages,
-  es: es as unknown as Messages,
-  de: de as unknown as Messages,
-};
+const trees = MESSAGE_BUNDLES;
 
 export function getMessages(locale: SupportedLocale): Messages {
-  return trees[locale] ?? trees.en;
+  const base = baseLanguageTag(locale);
+  return trees[locale] ?? (base ? trees[base] : undefined) ?? trees.en;
 }
 
 export function createT(locale: SupportedLocale): Translator {
-  return createTranslator(locale, getMessages(locale));
+  const base = baseLanguageTag(locale);
+  return createTranslator(
+    locale,
+    trees[locale] ?? {},
+    (base && base !== locale ? trees[base] : undefined) ?? {},
+    trees.en,
+  );
 }
 
 export function createTArray(locale: SupportedLocale): ArrayTranslator {
-  return createArrayTranslator(getMessages(locale));
+  const base = baseLanguageTag(locale);
+  return createArrayTranslator(
+    trees[locale] ?? {},
+    (base && base !== locale ? trees[base] : undefined) ?? {},
+    trees.en,
+  );
 }

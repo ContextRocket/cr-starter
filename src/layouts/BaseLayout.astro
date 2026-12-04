@@ -11,6 +11,7 @@ import {
 } from "@/lib/structured-data";
 import { absoluteUrl, assetHref } from "@/lib/paths";
 import { createT } from "@/i18n/keys";
+import { getActiveLocales } from "@/i18n/locales";
 import type { NavLink } from "@/components/chrome/navigation-types";
 import "../styles/global.css";
 
@@ -95,7 +96,7 @@ const twitterHandle = siteConfig.social.twitter?.replace(/^https?:\/\/(www\.)?(t
 
 const multiLocale = !isSingleLocale();
 const hreflangLocales = multiLocale
-  ? (siteConfig.locales as readonly string[])
+  ? getActiveLocales()
   : [];
 const defaultHreflangLocale = hreflangLocales.includes(siteConfig.defaultLocale)
   ? siteConfig.defaultLocale

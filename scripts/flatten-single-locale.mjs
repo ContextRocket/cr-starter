@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * After `astro build`, single-locale forks get clean URLs:
+ * After `astro build`, single base-language forks get clean URLs:
  * copy dist/<defaultLocale>/* up to dist/ and remove the locale folder.
- * Multi-locale sites are left unchanged (URLs stay /en/, /es/, ...).
+ * Multi-locale and regional-locale sites keep their full locale path.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -13,12 +13,20 @@ const site = JSON.parse(
   fs.readFileSync(path.join(root, "config/site.json"), "utf8"),
 );
 const locales = site.locales ?? ["en"];
-if (locales.length !== 1) {
+let regionalOnly = false;
+if (locales.length === 1) {
+  try { regionalOnly = Intl.getCanonicalLocales(locales[0])[0].includes("-"); }
+  catch { regionalOnly = false; }
+}
+if (locales.length !== 1 || regionalOnly) {
   console.log("flatten-single-locale: multi-locale site, skipping");
   process.exit(0);
 }
 
-const locale = site.defaultLocale ?? locales[0];
+const configuredDefault = site.defaultLocale ?? locales[0];
+let locale = configuredDefault;
+try { locale = Intl.getCanonicalLocales(configuredDefault)[0] ?? configuredDefault; }
+catch { /* The i18n check reports malformed configuration. */ }
 const dist = path.join(root, "dist");
 const from = path.join(dist, locale);
 if (!fs.existsSync(from)) {

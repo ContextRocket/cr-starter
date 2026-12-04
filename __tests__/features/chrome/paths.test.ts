@@ -23,6 +23,7 @@ scenario("CHROME-001 locale-aware public paths", () => {
           "getting-started",
         );
         expect(localizedHref("de", "/contact")).toBe("/de/contact/");
+        expect(localizedHref("pt-PT", "/contact")).toBe("/pt-PT/contact/");
       },
     );
   });

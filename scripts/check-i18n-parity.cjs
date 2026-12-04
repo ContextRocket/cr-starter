@@ -101,12 +101,37 @@ const MESSAGES_DIR = path.resolve(__dirname, "../src/i18n/messages");
 
 const REFERENCE_LOCALE = "en";
 
-/** Discover locale barrels instead of freezing the starter to en/es/de. */
-const SUPPORTED_LOCALES = fs
-  .readdirSync(MESSAGES_DIR)
-  .map((name) => name.match(/^([a-z]{2,3}(?:-[A-Z][a-z]{2})?)\.ts$/)?.[1])
-  .filter(Boolean)
-  .sort();
+/** Read the same explicit bundle registry that controls runtime route admission. */
+function getRegisteredBundleLocales() {
+  const registryPath = path.join(MESSAGES_DIR, "registry.ts");
+  const source = ts.createSourceFile(
+    registryPath,
+    fs.readFileSync(registryPath, "utf8"),
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS,
+  );
+  for (const statement of source.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (
+        ts.isIdentifier(declaration.name) &&
+        declaration.name.text === "messageBundles" &&
+        declaration.initializer &&
+        ts.isSatisfiesExpression(declaration.initializer) &&
+        ts.isObjectLiteralExpression(declaration.initializer.expression)
+      ) {
+        return declaration.initializer.expression.properties
+          .filter(ts.isPropertyAssignment)
+          .map((property) => propertyName(property.name))
+          .filter(Boolean)
+          .map((locale) => Intl.getCanonicalLocales(locale)[0]);
+      }
+    }
+  }
+  throw new Error("Could not find the explicit messageBundles registry.");
+}
+const SUPPORTED_LOCALES = getRegisteredBundleLocales().sort();
 
 // ---------------------------------------------------------------------------
 // Verify site.config.ts locales have message files
@@ -171,17 +196,30 @@ function getSiteConfigLocales() {
   }
 }
 
+function localeBase(locale) {
+  return Intl.getCanonicalLocales(locale)[0].split("-")[0];
+}
+
 const SITE_LOCALES = getSiteConfigLocales();
+const ACTIVE_BUNDLE_LOCALES = [...new Set(SITE_LOCALES.flatMap((configured) => {
+  try {
+    const locale = Intl.getCanonicalLocales(configured)[0];
+    const base = localeBase(locale);
+    return [locale, base].filter((candidate) => SUPPORTED_LOCALES.includes(candidate));
+  } catch {
+    return [];
+  }
+}))];
 // Only parity-check locales the site actually serves. English-only forks may
 // keep unused shared/app es/de barrels from parent sync without failing the gate.
 const CHECK_LOCALES = SUPPORTED_LOCALES.filter((l) => {
   if (l === REFERENCE_LOCALE) return false;
-  if (SITE_LOCALES.length > 0 && !SITE_LOCALES.includes(l)) return false;
+  if (SITE_LOCALES.length > 0 && !ACTIVE_BUNDLE_LOCALES.includes(l)) return false;
   return true;
 });
 if (SITE_LOCALES.length > 0) {
   const skipped = SUPPORTED_LOCALES.filter(
-    (l) => l !== REFERENCE_LOCALE && !SITE_LOCALES.includes(l),
+    (l) => l !== REFERENCE_LOCALE && !ACTIVE_BUNDLE_LOCALES.includes(l),
   );
   if (skipped.length > 0) {
     console.log(
@@ -201,25 +239,49 @@ function verifyLocalesHaveMessageFiles() {
   let hasError = false;
   const missingFiles = [];
 
-  for (const locale of siteConfigLocales) {
-    for (const domain of DOMAIN_ORDER) {
-      const slicePath = path.join(MESSAGES_DIR, domain, `${locale}.ts`);
-      if (!fs.existsSync(slicePath)) {
-        missingFiles.push(`${domain}/${locale}.ts`);
-        hasError = true;
-      }
+  for (const configuredLocale of siteConfigLocales) {
+    let locale;
+    try {
+      locale = Intl.getCanonicalLocales(configuredLocale)[0];
+    } catch {
+      missingFiles.push(`${configuredLocale} (invalid BCP 47 tag)`);
+      hasError = true;
+      continue;
+    }
+    const base = localeBase(locale);
+    const exactRegistered = SUPPORTED_LOCALES.includes(locale);
+    const baseRegistered = SUPPORTED_LOCALES.includes(base);
+    if (!exactRegistered && !baseRegistered) {
+      missingFiles.push(`${locale} (no registered exact or base-language bundle)`);
+      hasError = true;
+      continue;
+    }
+    if (locale.includes("-")) {
+      const exactLeaves = collectAvailableLocaleLeaves(locale);
+      const baseLeaves = locale === base ? [] : collectAvailableLocaleLeaves(base);
+      const englishLeaves = collectAvailableLocaleLeaves(REFERENCE_LOCALE);
+      const exactPaths = new Set(exactLeaves.map((leaf) => leaf.path));
+      const basePaths = new Set(baseLeaves.map((leaf) => leaf.path));
+      const englishPaths = new Set(englishLeaves.map((leaf) => leaf.path));
+      const covered = new Set([...exactPaths, ...basePaths]);
+      const englishFallbackCount = [...englishPaths].filter((key) => !covered.has(key)).length;
+      const baseFallbackCount = [...basePaths].filter((key) => !exactPaths.has(key)).length;
+      console.log(
+        `Fallback coverage ${locale}: exact=${exactPaths.size}, base=${baseFallbackCount}, ` +
+          `English=${englishFallbackCount}/${englishPaths.size} keys`,
+      );
     }
   }
 
   if (hasError) {
     console.error(
-      "\nERROR: Missing message files for locales defined in site.config.ts:",
+      "\nERROR: Locales in site.config.json must be valid BCP 47 tags with a registered exact or base bundle:",
     );
     for (const file of missingFiles) {
       console.error(`  - ${file}`);
     }
     console.error(
-      "\nAll locales in site.config.locales must have message files in i18n/messages/{app,shared,site}/",
+      "\nRegister message bundles in src/i18n/messages/registry.ts before opting them into site.json.",
     );
   }
 
@@ -357,6 +419,17 @@ function collectLocaleLeaves(locale) {
   return out;
 }
 
+/** Collect leaves from whatever exact/base overlay slices are registered. */
+function collectAvailableLocaleLeaves(locale) {
+  const out = [];
+  for (const domain of DOMAIN_ORDER) {
+    const slicePath = path.join(MESSAGES_DIR, domain, `${locale}.ts`);
+    if (fs.existsSync(slicePath)) out.push(...collectLeaves(loadObjectFromFile(slicePath)));
+  }
+  out.push(...collectModulesLeaves(locale));
+  return out;
+}
+
 function propertyName(name) {
   if (ts.isIdentifier(name) || ts.isPrivateIdentifier(name)) return name.text;
   if (ts.isStringLiteral(name) || ts.isNoSubstitutionTemplateLiteral(name))
@@ -411,18 +484,21 @@ let hasMismatch = false;
 
 for (const locale of CHECK_LOCALES) {
   const sharedSlice = path.join(MESSAGES_DIR, "shared", `${locale}.ts`);
-  if (!fs.existsSync(sharedSlice)) {
-    console.error(`ERROR: missing locale slices for: ${locale}`);
-    hasMismatch = true;
-    continue;
-  }
-
   let leaves;
   try {
-    leaves = collectLocaleLeaves(locale);
+    leaves = collectAvailableLocaleLeaves(locale);
   } catch (err) {
     console.error(`ERROR: failed to parse ${locale} slices: ${err.message}`);
     hasMismatch = true;
+    continue;
+  }
+  if (!fs.existsSync(sharedSlice) && leaves.length === 0) {
+    if (["en", "es", "de"].includes(locale)) {
+      console.error(`ERROR: missing locale slices for: ${locale}`);
+      hasMismatch = true;
+    } else {
+      console.log(`Fallback coverage ${locale}: registered sparse bundle has no source slices to compare.`);
+    }
     continue;
   }
 
@@ -441,7 +517,8 @@ for (const locale of CHECK_LOCALES) {
   // subset-tolerant domains, an unknown key is a bug. Missing keys are a hard
   // failure for strict domains, but only a WARNING for subset domains (site),
   // which may ship an incomplete locale ahead of full translation.
-  const missingIsFatal = !SUBSET_MODE;
+  const isLegacyLocale = ["en", "es", "de"].includes(locale);
+  const missingIsFatal = !SUBSET_MODE && isLegacyLocale;
   const localeFailed =
     orphan.length > 0 || (missingIsFatal && missing.length > 0);
   if (localeFailed) hasMismatch = true;

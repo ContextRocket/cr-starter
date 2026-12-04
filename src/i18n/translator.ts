@@ -183,9 +183,12 @@ export function createTranslator(
   locale: SupportedLocale,
   messages: Messages,
   fallback: Messages = en,
+  englishFallback?: Messages,
 ): Translator {
   return (key: string, params?: TranslationValues): string => {
-    const text = resolveString(messages, key) ?? resolveString(fallback, key);
+    const text = resolveString(messages, key) ??
+      resolveString(fallback, key) ??
+      (englishFallback ? resolveString(englishFallback, key) : undefined);
     if (text === undefined) {
       throw new Error(`[i18n] Missing key: "${key}" (locale: ${locale})`);
     }
@@ -196,9 +199,12 @@ export function createTranslator(
 export function createArrayTranslator(
   messages: Messages,
   fallback: Messages = en,
+  englishFallback?: Messages,
 ): ArrayTranslator {
   return (key: string): readonly string[] => {
-    const node = resolveNode(messages, key) ?? resolveNode(fallback, key);
+    const node = resolveNode(messages, key) ??
+      resolveNode(fallback, key) ??
+      (englishFallback ? resolveNode(englishFallback, key) : undefined);
     return Array.isArray(node) ? node : [];
   };
 }

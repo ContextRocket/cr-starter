@@ -97,7 +97,7 @@ const localeOptions: LocaleOption[] = showLang
             ? t("locale.labelSpanish")
             : code === "de"
               ? t("locale.labelGerman")
-              : String(code).toUpperCase();
+            : new Intl.DisplayNames([locale], { type: "language" }).of(code) ?? code;
       return {
         code,
         href: localizedHref(code, path),

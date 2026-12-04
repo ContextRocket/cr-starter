@@ -1,12 +1,12 @@
 ---
 import { getActiveLocales, getDefaultLocale, type SupportedLocale } from "@/i18n/locales";
 import { createT } from "@/i18n/keys";
-import { siteConfig } from "@/config/site.config";
+import { isSingleLocale, siteConfig } from "@/config/site.config";
 import StarterHome from "@/components/pages/StarterHome.astro";
 
 const defaultLocale = getDefaultLocale();
 const activeLocales = getActiveLocales();
-const localeLabelKeys: Record<SupportedLocale, "locale.labelEnglish" | "locale.labelSpanish" | "locale.labelGerman"> = {
+const localeLabelKeys: Partial<Record<SupportedLocale, "locale.labelEnglish" | "locale.labelSpanish" | "locale.labelGerman">> = {
   en: "locale.labelEnglish",
   es: "locale.labelSpanish",
   de: "locale.labelGerman",
@@ -18,11 +18,16 @@ const localeCopy = Object.fromEntries(activeLocales.map((locale) => {
     body: t("locale.redirectBody"),
     status: t("locale.redirectStatus"),
     choose: t("locale.redirectChoose"),
-    labels: Object.fromEntries(activeLocales.map((code) => [code, t(localeLabelKeys[code])])),
+    labels: Object.fromEntries(activeLocales.map((code) => [
+      code,
+      localeLabelKeys[code]
+        ? t(localeLabelKeys[code]!)
+        : new Intl.DisplayNames([locale], { type: "language" }).of(code) ?? code,
+    ])),
   }];
 }));
 const copy = localeCopy[defaultLocale];
-const singleLocale = activeLocales.length === 1;
+const singleLocale = isSingleLocale();
 ---
 
 {singleLocale ? (
@@ -85,9 +90,15 @@ const singleLocale = activeLocales.length === 1;
           ...(Array.isArray(navigator.languages) ? navigator.languages : []),
           navigator.language,
         ].filter(Boolean);
-        const preferredLocale = browserLanguages
-          .map((language) => language.toLowerCase().split("-")[0])
-          .find((language) => supported.includes(language)) || defaultLocale;
+        const canonicalLanguages = browserLanguages.flatMap((language) => {
+          try { return Intl.getCanonicalLocales(language); } catch { return []; }
+        });
+        const preferredLocale = canonicalLanguages.find((language) => supported.includes(language))
+          || canonicalLanguages
+            .map((language) => language.split("-")[0])
+            .map((base) => supported.find((language) => language.split("-")[0] === base))
+            .find(Boolean)
+          || defaultLocale;
         const localizedCopy = localeCopy[preferredLocale] || localeCopy[defaultLocale];
         document.documentElement.lang = preferredLocale;
         document.getElementById("locale-handoff-title").textContent = localizedCopy.title;

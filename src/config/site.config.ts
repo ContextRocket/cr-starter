@@ -44,6 +44,14 @@ function env(key: string, fallback: string = ""): string {
   return fromImport || process.env[key] || fallback;
 }
 
+function canonicalLocale(value: string): string {
+  try {
+    return Intl.getCanonicalLocales(value)[0] ?? value;
+  } catch {
+    return value;
+  }
+}
+
 function envBool(key: string, fallback: boolean = true): boolean {
   const val = env(key, "");
   if (val === "") return fallback;
@@ -199,10 +207,10 @@ export const siteConfig = {
     google: env("PUBLIC_GOOGLE_VERIFICATION", ""),
   },
 
-  defaultLocale: env(
+  defaultLocale: canonicalLocale(env(
     "PUBLIC_DEFAULT_LOCALE",
     siteDataExt.defaultLocale ?? siteData.locales[0] ?? "en",
-  ),
+  )),
   locales: siteData.locales as readonly string[],
 
   theme: siteData.theme,
@@ -411,7 +419,17 @@ export type NavLinkConfig = {
   featureFlag?: FeatureFlagName;
 };
 
-/** True when the fork serves exactly one locale (clean URLs, no /en prefix). */
+/** True for a sole base-language locale; regional tags keep their route prefix. */
 export function isSingleLocale(): boolean {
-  return siteConfig.locales.length === 1;
+  return !shouldPrefixLocalePath(siteConfig.locales);
+}
+
+/** Regional tags keep a path prefix even when they are the only active locale. */
+export function shouldPrefixLocalePath(locales: readonly string[]): boolean {
+  if (locales.length !== 1) return locales.length > 1;
+  try {
+    return Intl.getCanonicalLocales(locales[0])[0].includes("-");
+  } catch {
+    return false;
+  }
 }
