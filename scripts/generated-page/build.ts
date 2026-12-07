@@ -287,6 +287,13 @@ export async function buildGeneratedPage({
     );
   const inputBytes = await readFile(join(inputRoot, "build-input.json"));
   const input = validateInputs(JSON.parse(inputBytes.toString()), managedHostSuffix);
+  const platformDefaultTheme =
+    input.theme.release === "platform-default-v1";
+  if (
+    platformDefaultTheme &&
+    Object.keys(supplied).some((path) => path.startsWith("theme/"))
+  )
+    fail("THEME_PIN", "Platform style does not accept supplied Theme files");
   const pins = await rendererPins();
   if (inventoryHash(pins) !== inventoryHash(input.pins))
     fail(
@@ -310,7 +317,8 @@ export async function buildGeneratedPage({
     JSON.parse(schemaBytes.toString()),
     input,
   );
-  await verifiedTree(join(inputRoot, "theme"), input.theme.files);
+  if (!platformDefaultTheme)
+    await verifiedTree(join(inputRoot, "theme"), input.theme.files);
   await verifiedTree(join(inputRoot, "assets"), input.assets);
   for (const name of Object.keys(input.assets)) {
     if (!/\.(png|jpe?g|webp|gif|svg|ico|woff2?)$/i.test(name))
@@ -414,30 +422,40 @@ export async function buildGeneratedPage({
   };
   if (generatedContext.chatEnvironment)
     Object.assign(env, generatedContext.chatEnvironment);
-  run(
-    process.execPath,
-    [
-      join(source, "scripts/import-theme.mjs"),
-      "--from",
-      join(source, "build-inputs/theme"),
-      "--purpose",
-      "published",
-      "--config",
-      join(source, "config/site.json"),
-      "--public",
-      join(source, "public"),
-    ],
-    source,
-    env,
-  );
+  if (platformDefaultTheme) {
+    config.assets.faviconIco = "/favicon.ico";
+    config.chrome.showBrandLogo = false;
+    await writeJson(join(source, "config/site.json"), config);
+  } else {
+    run(
+      process.execPath,
+      [
+        join(source, "scripts/import-theme.mjs"),
+        "--from",
+        join(source, "build-inputs/theme"),
+        "--purpose",
+        "published",
+        "--config",
+        join(source, "config/site.json"),
+        "--public",
+        join(source, "public"),
+      ],
+      source,
+      env,
+    );
+  }
   const themed = JSON.parse(
     await readFile(join(source, "config/site.json"), "utf8"),
   );
   // The importer validates these faces and their stylesheet URLs before writing.
   const approvedThemeFamilies = new Set<string>(
-    themed.theme.fontFaces.map(({ family }: { family: string }) => family),
+    (themed.theme.fontFaces ?? []).map(
+      ({ family }: { family: string }) => family,
+    ),
   );
-  const warnings: string[] = [];
+  const warnings: string[] = platformDefaultTheme
+    ? ["theme:platform_default_no_usable_organization_theme"]
+    : [];
   for (const [name, requested] of Object.entries(themed.theme.tokens)) {
     if (!name.startsWith("--font-")) continue;
     const effective = generatedFontStack(name, requested, approvedThemeFamilies);
@@ -479,7 +497,7 @@ export async function buildGeneratedPage({
   }
   themed.chrome.showBrandLogo = Boolean(themed.assets.wordmark || themed.assets.logo);
   await writeJson(join(source, "config/site.json"), themed);
-  if (!themed.assets.faviconIco)
+  if (!platformDefaultTheme && !themed.assets.faviconIco)
     fail("MISSING_THEME_ICON", "A local published icon is required");
   await writeJson(join(source, "src/generated/manifest.json"), manifest);
   await writeJson(join(source, "src/generated/build-input.json"), input);

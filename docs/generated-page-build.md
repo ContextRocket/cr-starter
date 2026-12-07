@@ -25,6 +25,8 @@ The input directory contains only:
 - `manifest.json`: product-owned semantic page content and evidence receipts.
 - `build-input.json`: the adapter envelope below.
 - `theme/`: a complete immutable local `cr.theme.v1` bundle with an icon set.
+  The explicit release `platform-default-v1` has no `theme/` files and links to
+  the versioned platform stylesheet on the ContextRocket CDN.
 - `assets/`: governed image files. The renderer supplies the pinned ContextRocket
   attribution marks when the manifest selects ContextRocket disclosure.
   Customer assets must be canonical bytes already admitted by the product's
@@ -46,7 +48,7 @@ content model here. JSON Schema validation runs before renderer-specific checks.
 | `organizationHandle`, `companyName`   | Supplied Organization identity; handle must match the manifest.                                                                                                                                                                    |
 | `publicOrigin`, `mount`, `visibility` | Explicit HTTPS origin, the exact safe publication path (for example `/services/` or `/journal/solar-storage/`), and `public` or `private`. `/` is supported when the product intentionally owns the organization root.             |
 | `pins`                                | Exact `rendererPins()` result: starter Git revision, actual source digest, lockfile, schema, shared chrome, installed SDK artifacts, embed artifacts and Node version.                                                             |
-| `theme`                               | Immutable `release` identifier and complete relative-path-to-SHA256 `files` map. Imported locally with `--purpose published`.                                                              |
+| `theme`                               | Immutable `release` identifier and complete relative-path-to-SHA256 `files` map. Organization Themes are imported locally with `--purpose published`; `platform-default-v1` uses the shared CDN stylesheet and accepts no Theme files. |
 | `assetAdmissionReceiptId`             | Product asset-admission receipt for these canonical theme and asset bytes. The product publisher owns unsafe-SVG rejection.                                                                                                        |
 | `assets`                              | Complete relative-path-to-SHA256 map for `assets/`.                                                                                                                                                                                |
 | `factsLink`                           | Optional supplied `label` and `href`; links to a managed Facts bundle without copying it.                                                                                                                                          |
@@ -111,8 +113,10 @@ content structure unrestricted. `/cr/` remains an unselected proposal.
 
 The renderer uses a white canvas and preserves the captured Navbar colors.
 The Navbar uses the Company mark for its surface and links to the admitted
-Company website when available. The footer renders the manifest's credit. The generated page keeps supplied chat and
-contact capabilities. Chat uses its guest disclosure and the page has no
+Company website when available. The platform default links to a versioned,
+platform-owned stylesheet; it uses text as the masthead and system fonts. The
+footer renders the manifest's credit. The generated page keeps supplied chat
+and contact capabilities. Chat uses its guest disclosure and the page has no
 cookie banner.
 Facts publication, GitHub provisioning, product BuildPort cutover and browser
 capability provisioning remain outside this producer.

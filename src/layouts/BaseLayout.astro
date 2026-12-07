@@ -50,6 +50,8 @@ interface Props {
     links: NavLink[];
     containerWidth?: "5xl" | "screen-xl";
   };
+  /** Shared CDN stylesheet for the generated-page platform fallback. */
+  platformThemeUrl?: string;
 }
 
 const { locale, path = "/" } = Astro.props;
@@ -338,6 +340,9 @@ const jsonLdPayload = jsonLd.length > 0 ? jsonLd : null;
       }
     </style>
     <style set:html={themeCss}></style>
+    {Astro.props.platformThemeUrl && (
+      <link rel="stylesheet" href={Astro.props.platformThemeUrl} />
+    )}
     {widgetSnippet && <Fragment set:html={widgetSnippet} />}
     {websiteSearchSnippet && <Fragment set:html={websiteSearchSnippet} />}
   </head>

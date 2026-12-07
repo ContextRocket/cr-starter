@@ -113,6 +113,9 @@ export interface BuildInputs {
     links: { label: string; href: string; variant?: "default" | "primary" }[];
   };
 }
+export const PLATFORM_DEFAULT_THEME_RELEASE = "platform-default-v1";
+export const PLATFORM_DEFAULT_THEME_STYLESHEET =
+  "https://contextrocket.cdn.contextrocket.com/brand/platform-theme/default-v1.css";
 export function validateInputs(
   raw: unknown,
   managedHostSuffix?: string,
@@ -153,15 +156,19 @@ export function validateInputs(
     !text(o.companyName).trim()
   )
     fail("INVALID_INPUT", "Visibility or company name");
-  for (const hashes of [
-    object(o.pins),
-    object(o.assets),
-    object(object(o.theme).files),
-  ]) {
+  const theme = object(o.theme);
+  const themeFiles = object(theme.files);
+  for (const hashes of [object(o.pins), object(o.assets), themeFiles]) {
     for (const value of Object.values(hashes))
       if (!text(value)) fail("MISSING_PIN", "Empty pin");
   }
-  if (!text(object(o.theme).release)) fail("MISSING_PIN", "Theme release");
+  const themeRelease = text(theme.release);
+  if (
+    themeRelease === PLATFORM_DEFAULT_THEME_RELEASE
+      ? Object.keys(themeFiles).length !== 0
+      : Object.keys(themeFiles).length === 0
+  )
+    fail("THEME_PIN", "Platform style has no bundle; an Organization Theme needs files");
   if (o.factsLink) {
     const link = object(o.factsLink);
     text(link.label);
