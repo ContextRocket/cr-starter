@@ -116,6 +116,11 @@ export interface BuildInputs {
 export const PLATFORM_DEFAULT_THEME_RELEASE = "platform-default-v1";
 export const PLATFORM_DEFAULT_THEME_STYLESHEET =
   "https://contextrocket.cdn.contextrocket.com/brand/platform-theme/default-v1.css";
+export function organizationThemeStylesheetUrl(handle: string): string {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(handle))
+    fail("INVALID_INPUT", "Format or Organization handle");
+  return `https://${handle}.cdn.contextrocket.com/theme/facts.css`;
+}
 export function validateInputs(
   raw: unknown,
   managedHostSuffix?: string,

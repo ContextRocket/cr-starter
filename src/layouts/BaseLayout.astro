@@ -52,6 +52,8 @@ interface Props {
   };
   /** Shared CDN stylesheet for the generated-page platform fallback. */
   platformThemeUrl?: string;
+  /** Stable Organization Theme overlay; updates appearance without a rebuild. */
+  organizationThemeUrl?: string;
 }
 
 const { locale, path = "/" } = Astro.props;
@@ -342,6 +344,9 @@ const jsonLdPayload = jsonLd.length > 0 ? jsonLd : null;
     <style set:html={themeCss}></style>
     {Astro.props.platformThemeUrl && (
       <link rel="stylesheet" href={Astro.props.platformThemeUrl} />
+    )}
+    {Astro.props.organizationThemeUrl && (
+      <link rel="stylesheet" href={Astro.props.organizationThemeUrl} />
     )}
     {widgetSnippet && <Fragment set:html={widgetSnippet} />}
     {websiteSearchSnippet && <Fragment set:html={websiteSearchSnippet} />}

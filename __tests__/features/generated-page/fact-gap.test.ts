@@ -99,3 +99,15 @@ it("GENERATED-004b: a contact-enabled build never shows the question", async () 
   expect(html).not.toContain(QUESTION);
   expect(html).not.toContain("We need this from you");
 });
+
+it("GENERATED-005: a generated Landing page references its stable Organization Theme overlay", async () => {
+  const container = await AstroContainer.create();
+  const { manifest, input } = await manifestWithGaps();
+  const html = await container.renderToString(GeneratedPage, {
+    props: { manifest, input } as never,
+  });
+
+  expect(html).toContain(
+    'href="https://example-workshop.cdn.contextrocket.com/theme/facts.css"',
+  );
+});

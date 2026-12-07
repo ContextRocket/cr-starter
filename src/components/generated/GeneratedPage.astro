@@ -5,7 +5,7 @@ import ContextRocketBadge from '@/components/chrome/ContextRocketBadge.astro';
 import { siteConfig } from '@/config/site.config';
 import GeneratedContactForm from './GeneratedContactForm.astro';
 import type { GeneratedContactFormView } from '@/lib/generated-contact-form';
-import { object, text, array, PLATFORM_DEFAULT_THEME_RELEASE, PLATFORM_DEFAULT_THEME_STYLESHEET, type BuildInputs } from '../../../scripts/generated-page/validate';
+import { object, text, array, PLATFORM_DEFAULT_THEME_RELEASE, PLATFORM_DEFAULT_THEME_STYLESHEET, organizationThemeStylesheetUrl, type BuildInputs } from '../../../scripts/generated-page/validate';
 interface Props { manifest: Record<string, unknown>; input: BuildInputs }
 const { manifest, input }=Astro.props;
 const sections=array(manifest.sections).map(object).filter(s=>s.visible !== false).sort((a,b)=>Number(a.order)-Number(b.order));
@@ -30,7 +30,7 @@ function ctaHref(section:Record<string,unknown>):string {
   return `#${text(sections.find(s=>s.type==='contact_form' && object(s.binding).binding_id===section.form_binding_id)!.id)}`;
 }
 ---
-<BaseLayout locale="en" path={input.mount} title={text(search.title)} titleIsExact description={text(search.description)} robots={text(search.robots_intent) as 'index,follow' | 'noindex,nofollow'} includeSiteJsonLd={false} fontAssets={{}} navigation={navigation} platformThemeUrl={input.theme.release === PLATFORM_DEFAULT_THEME_RELEASE ? PLATFORM_DEFAULT_THEME_STYLESHEET : undefined}>
+<BaseLayout locale="en" path={input.mount} title={text(search.title)} titleIsExact description={text(search.description)} robots={text(search.robots_intent) as 'index,follow' | 'noindex,nofollow'} includeSiteJsonLd={false} fontAssets={{}} navigation={navigation} platformThemeUrl={input.theme.release === PLATFORM_DEFAULT_THEME_RELEASE ? PLATFORM_DEFAULT_THEME_STYLESHEET : undefined} organizationThemeUrl={organizationThemeStylesheetUrl(input.organizationHandle)}>
   <main id="main-content" class:list={["mx-auto w-full space-y-14 px-4 py-8 sm:space-y-20 sm:px-8 sm:py-16", containerClass]}>
     {sections.map(s=> s.type==='contact_form' ? <GeneratedContactForm view={contactFormView(s)} /> : s.type==='fact_gap' ? (
       // A gap is our prompt, not the customer's copy. It is shown only on the
