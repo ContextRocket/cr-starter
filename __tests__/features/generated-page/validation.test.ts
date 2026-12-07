@@ -41,6 +41,30 @@ it("GENERATED-001: accepts the organization root when explicitly selected", asyn
   const { input } = await fixture();
   expect(validateInputs({ ...input, mount: "/" }).mount).toBe("/");
 });
+it("GENERATED-001: accepts only the versioned platform style without Theme files", async () => {
+  const { input } = await fixture();
+  expect(
+    validateInputs({
+      ...input,
+      theme: { release: "platform-default-v1", files: {} },
+    }).theme,
+  ).toEqual({ release: "platform-default-v1", files: {} });
+  expect(() =>
+    validateInputs({
+      ...input,
+      theme: { release: "fixture-theme-v1", files: {} },
+    }),
+  ).toThrow("THEME_PIN");
+  expect(() =>
+    validateInputs({
+      ...input,
+      theme: {
+        release: "platform-default-v1",
+        files: { "theme.json": "deadbeef" },
+      },
+    }),
+  ).toThrow("THEME_PIN");
+});
 it.each([
   [
     "wrong locale",
