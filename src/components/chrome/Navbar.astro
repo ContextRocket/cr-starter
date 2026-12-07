@@ -54,7 +54,9 @@ const desktopBreakpoint = navBreakpoint === "xl" ? "xl" : "lg";
     class:list={["mx-auto flex items-center justify-between px-4 sm:px-8", showWebsiteSearch ? "min-h-16 py-2" : "h-16", containerClassName]}
   >
     <Brand href={homeHref ?? undefined} class="flex shrink-0 items-center font-semibold">
-      {logo ? <BrandLogo logo={logo} brandName={brandName} /> : brandName}
+      <span class="inline-flex items-center" data-cr-theme-mark-slot>
+        {logo ? <BrandLogo logo={logo} brandName={brandName} /> : brandName}
+      </span>
     </Brand>
 
     {showNavigation && <div
