@@ -18,6 +18,7 @@
     "data-contextrocket-background",
     "data-contextrocket-border",
     "data-contextrocket-consent-gate",
+    "data-contextrocket-feedback-surface",
     "data-contextrocket-foreground",
     "data-contextrocket-fullscreen",
     "data-contextrocket-fullscreen-on-load",
