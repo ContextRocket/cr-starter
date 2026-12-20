@@ -127,6 +127,9 @@ export async function rendererPins(): Promise<Record<string, string>> {
     source[`public/brand/${file}`] = sha256(
       await readFile(join(root, "public/brand", file)),
     );
+  source["public/favicon.ico"] = sha256(
+    await readFile(join(root, "public/favicon.ico")),
+  );
   return {
     schemaSha256: sha256(
       await readFile(join(root, "schemas/landing-page-manifest.schema.json")),
@@ -423,6 +426,7 @@ export async function buildGeneratedPage({
   if (generatedContext.chatEnvironment)
     Object.assign(env, generatedContext.chatEnvironment);
   if (platformDefaultTheme) {
+    await cp(join(root, "public/favicon.ico"), join(source, "public/favicon.ico"));
     config.assets.faviconIco = "/favicon.ico";
     config.chrome.showBrandLogo = false;
     await writeJson(join(source, "config/site.json"), config);

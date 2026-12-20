@@ -11,6 +11,7 @@ async function mountedArchiveSmoke(
   directory: string,
   mount: string,
   themeFontStylesheet: string,
+  organizationThemeStylesheet: string,
 ) {
   await mkdir(directory);
   execFileSync("tar", ["-xzf", archivePath, "-C", directory]);
@@ -90,10 +91,11 @@ async function mountedArchiveSmoke(
       ),
     ).map((node) => node.getAttribute("src") ?? node.getAttribute("href")!);
     expect(resources).toContain(themeFontStylesheet);
+    expect(resources).toContain(organizationThemeStylesheet);
     for (const resource of resources) {
-      if (resource === themeFontStylesheet) continue;
+      if (resource === themeFontStylesheet || resource === organizationThemeStylesheet) continue;
       // Only local reads: no script execution, capability requests or external fetches.
-      expect(resource.startsWith(mount)).toBe(true);
+      expect(resource.startsWith(mount), resource).toBe(true);
       expect(resource).not.toContain(mount + mount.slice(1));
       const response = await fetch(origin + resource);
       expect(response.status, resource).toBe(200);
@@ -158,7 +160,7 @@ it("GENERATED-002: executes Astro twice and packages only the supplied page, ass
     theme.variants.light.typography = [{
       family_stack: '"Noto Sans Arabic", serif',
       font_url: `${themeFontRoot}/NotoSansArabic-Arabic.woff2`,
-      source: "observed",
+      source: "open_library",
     }];
     theme.marks = [{ role: "wordmark", files: { light: "company-light.svg", dark: "company-dark.svg" } }];
     await mkdir(join(themeDir, "marks"));
@@ -235,6 +237,7 @@ it("GENERATED-002: executes Astro twice and packages only the supplied page, ass
       join(dir, "mounted"),
       input.mount,
       `${themeFontRoot}/fonts.css`,
+      "https://example-workshop.cdn.contextrocket.com/theme/facts.css",
     );
     input.pins.sdkSha256 = "0".repeat(64);
     await writeFile(join(inputDir, "build-input.json"), JSON.stringify(input));
