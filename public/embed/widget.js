@@ -659,6 +659,7 @@
   font: inherit;
   padding: .5rem;
   min-height: 44px;
+  min-width: 44px;
   cursor: pointer;
 }
 .cr-feedback button:focus-visible, .cr-feedback textarea:focus-visible {
@@ -670,7 +671,7 @@
 .cr-feedback-thumb svg { width: 18px; height: 18px; }
 .cr-feedback-thumb[aria-pressed="true"] { background: var(--cr-secondary); color: var(--cr-text); }
 .cr-feedback-thumb[aria-pressed="true"] svg { fill: currentColor; }
-.cr-feedback-form { display: grid; gap: var(--tw-space-1); }
+.cr-feedback-form { display: grid; gap: var(--tw-space-2); }
 .cr-feedback-form label { font-size: var(--tw-text-sm); color: var(--cr-text); }
 .cr-feedback textarea {
   display: block;

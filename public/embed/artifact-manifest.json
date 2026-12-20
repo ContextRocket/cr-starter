@@ -6,8 +6,8 @@
       "package": "@contextrocket/embed-chat",
       "version": "0.0.2",
       "file": "embed/widget.js",
-      "bytes": 137534,
-      "sha256": "5454c372f34521938c906827d674ec189f9e393af309bfd917a585d7579cc89b"
+      "bytes": 137553,
+      "sha256": "c3239a558e28c19de9ff327a7f57268b314529205615cd6b9b391bdb09ee49c3"
     },
     "contactForm": {
       "package": "@contextrocket/sdk",
